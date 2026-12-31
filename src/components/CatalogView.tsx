@@ -1,0 +1,277 @@
+import { ArrowLeft, Bookmark, Search, Shuffle } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { CATEGORIES, MODEL_CATALOG } from '@/src/data/catalog';
+import type { CategoryId, ModelId } from '@/src/types/exploded';
+import { BlueprintSvgIcon } from './BlueprintSvgIcon';
+
+interface CatalogViewProps {
+  activeModelId: ModelId;
+  favorites: ModelId[];
+  onToggleFavorite: (id: ModelId) => void;
+  onSelectModel: (id: ModelId) => void;
+  onPickRandom: () => void;
+}
+
+const PAGE_SIZE = 36;
+
+export function CatalogView({
+  activeModelId,
+  favorites,
+  onToggleFavorite,
+  onSelectModel,
+  onPickRandom,
+}: CatalogViewProps) {
+  const [category, setCategory] = useState<CategoryId>('all');
+  const [query, setQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  // Reset pagination when filter or search changes
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [category, query]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return MODEL_CATALOG.filter((item) => {
+      if (category === 'favorites' && !favorites.includes(item.id)) return false;
+      if (category !== 'all' && category !== 'favorites' && item.category !== category) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        item.nameAr.toLowerCase().includes(q) ||
+        item.nameEn.toLowerCase().includes(q) ||
+        item.categoryAr.toLowerCase().includes(q) ||
+        item.code.toLowerCase().includes(q) ||
+        item.summaryAr.toLowerCase().includes(q)
+      );
+    });
+  }, [category, favorites, query]);
+
+  const visibleItems = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
+
+  const hasMore = visibleCount < filtered.length;
+
+  return (
+    <main className="mx-auto w-full max-w-[1280px] px-5 pt-24 pb-16 sm:px-8">
+      {/* Editorial Header */}
+      <div className="flex flex-col gap-6 border-b border-[#D8DFE8] pb-8 dark:border-[#284266] md:flex-row md:items-end md:justify-between">
+        <div className="max-w-2xl">
+          <p className="text-xs font-medium text-[#1A52B8] tabular-nums dark:text-[#6CB0FF]">
+            موسوعة هندسية تفاعلية · {MODEL_CATALOG.length.toLocaleString('en-US')} مجسم ثلاثي الأبعاد
+          </p>
+          <h1
+            className="mt-2 text-3xl font-bold tracking-tight text-[#141920] dark:text-[#E6EEF8] sm:text-4xl"
+            style={{ textWrap: 'balance' }}
+          >
+            أطلس الرسومات التفكيكية لمختلف الآلات والأجهزة
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-[#566170] dark:text-[#9BB0CA]">
+            تصفح أكثر من ألف مجسم هندسي مصنّف بين المركبات، الطيران والفضاء، السفن والقطارات، الإلكترونيات، الأجهزة المنزلية، المحركات، الروبوتات، البصريات، الطب، الموسيقى، العمارة، والهندسة الدفاعية.
+          </p>
+        </div>
+
+        {/* Instant Search + Random Discover */}
+        <div className="flex w-full items-center gap-2 md:w-auto">
+          <div className="relative flex-1 md:w-72">
+            <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#566170] dark:text-[#9BB0CA]" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="ابحث ضمن 1,009 مجسم..."
+              className="w-full rounded-lg border border-[#D8DFE8] bg-white py-2.5 pr-9 pl-3 text-sm text-[#141920] placeholder-[#566170] focus:border-[#1A52B8] focus:outline-none dark:border-[#284266] dark:bg-[#14253D] dark:text-[#E6EEF8] dark:placeholder-[#7F98B6]"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={onPickRandom}
+            title="استكشاف مجسم عشوائي"
+            className="flex h-[42px] shrink-0 items-center gap-1.5 rounded-lg border border-[#D8DFE8] bg-white px-3.5 text-xs font-semibold text-[#141920] transition-colors hover:border-[#1A52B8] hover:text-[#1A52B8] dark:border-[#284266] dark:bg-[#14253D] dark:text-[#E6EEF8] dark:hover:border-[#4C8BF5] whitespace-nowrap"
+          >
+            <Shuffle className="h-4 w-4" />
+            <span className="hidden sm:inline">عشوائي</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Category Filter Tabs */}
+      <div className="thin-scroll mt-6 flex items-center gap-1 overflow-x-auto pb-2">
+        {CATEGORIES.map((cat) => {
+          const active = category === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setCategory(cat.id)}
+              className={`rounded-md px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                active
+                  ? 'bg-[#141920] text-white dark:bg-[#4C8BF5] dark:text-[#0D192B]'
+                  : 'text-[#566170] hover:bg-[#E7ECF2] hover:text-[#141920] dark:text-[#9BB0CA] dark:hover:bg-[#14253D] dark:hover:text-[#E6EEF8]'
+              }`}
+            >
+              {cat.labelAr}
+              {cat.id === 'favorites' && favorites.length > 0 && (
+                <span className="mr-1 font-mono tabular-nums opacity-80">
+                  ({favorites.length})
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Active Result Count */}
+      <div className="mt-4 flex items-center justify-between text-xs text-[#566170] dark:text-[#9BB0CA]">
+        <span className="tabular-nums">
+          عرض <strong className="font-semibold text-[#141920] dark:text-[#E6EEF8]">{visibleItems.length}</strong> من أصل{' '}
+          <strong className="font-semibold text-[#141920] dark:text-[#E6EEF8]">{filtered.length.toLocaleString('en-US')}</strong> مجسم
+        </span>
+        {(query || category !== 'all') && (
+          <button
+            type="button"
+            onClick={() => {
+              setQuery('');
+              setCategory('all');
+            }}
+            className="text-xs font-medium text-[#1A52B8] hover:underline dark:text-[#6CB0FF]"
+          >
+            إعادة ضبط التصفية
+          </button>
+        )}
+      </div>
+
+      {/* Gallery Grid */}
+      {filtered.length === 0 ? (
+        <div className="mt-10 rounded-xl border border-dashed border-[#D8DFE8] py-16 text-center dark:border-[#284266]">
+          <p className="text-sm text-[#566170] dark:text-[#9BB0CA]">
+            لا توجد رسومات مطابقة لبحثك حالياً.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleItems.map((item) => {
+              const isFav = favorites.includes(item.id);
+              const isCurrent = item.id === activeModelId;
+              return (
+                <article
+                  key={item.id}
+                  className={`group flex flex-col overflow-hidden rounded-xl border bg-white transition-colors dark:bg-[#14253D] ${
+                    isCurrent
+                      ? 'border-[#1A52B8] dark:border-[#4C8BF5]'
+                      : 'border-[#D8DFE8] hover:border-[#8BA0BD] dark:border-[#284266] dark:hover:border-[#4C8BF5]/60'
+                  }`}
+                >
+                  {/* Visual Artwork Frame (4:3) */}
+                  <button
+                    type="button"
+                    onClick={() => onSelectModel(item.id)}
+                    className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2F4F7] dark:bg-[#E8EDF3]"
+                  >
+                    {item.posterUrl ? (
+                      <img
+                        src={item.posterUrl}
+                        alt={`رسم تفكيكي: ${item.nameAr}`}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center p-4 transition-transform duration-300 group-hover:scale-[1.03]">
+                        <BlueprintSvgIcon
+                          id={item.id}
+                          archetype={item.parametric?.archetype}
+                          primaryColor={item.parametric?.primaryColor}
+                          accentColor={item.parametric?.accentColor}
+                        />
+                      </div>
+                    )}
+                  </button>
+
+                  {/* Card Copy (zero-pill metadata) */}
+                  <div className="flex flex-1 flex-col p-4">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#566170] dark:text-[#9BB0CA]">
+                      <div className="flex items-center gap-1.5 truncate">
+                        <span className="font-mono tabular-nums">{item.code}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{item.categoryAr}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{item.parts.length} قطعة</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onToggleFavorite(item.id)}
+                        title={isFav ? 'إزالة من المفضلة' : 'حفظ في المفضلة'}
+                        className={`shrink-0 p-1 transition-colors ${
+                          isFav
+                            ? 'text-[#C94A29]'
+                            : 'text-[#8C98A8] hover:text-[#141920] dark:hover:text-[#E6EEF8]'
+                        }`}
+                      >
+                        <Bookmark className="h-4 w-4" fill={isFav ? 'currentColor' : 'none'} />
+                      </button>
+                    </div>
+
+                    <h2 className="mt-1.5 line-clamp-1 text-base font-semibold text-[#141920] dark:text-[#E6EEF8]">
+                      {item.nameAr}
+                    </h2>
+                    <p className="line-clamp-1 text-xs text-[#566170] dark:text-[#9BB0CA]" dir="ltr">
+                      {item.nameEn}
+                    </p>
+
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#465160] dark:text-[#B8CAE0]">
+                      {item.summaryAr}
+                    </p>
+
+                    <div className="mt-auto flex items-center justify-between border-t border-[#E6ECF2] pt-3.5 dark:border-[#223957]">
+                      <span
+                        className="font-mono text-[11px] text-[#566170] tabular-nums dark:text-[#9BB0CA]"
+                        dir="ltr"
+                      >
+                        {item.scaleLabel} · {item.era}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onSelectModel(item.id)}
+                        className="flex items-center gap-1.5 text-xs font-semibold text-[#1A52B8] transition-colors hover:text-[#0F3985] dark:text-[#6CB0FF] dark:hover:text-[#9BD2FF] whitespace-nowrap"
+                      >
+                        <span>{isCurrent ? 'استعراض الآن' : 'فتح الرسم التفكيكي'}</span>
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Progressive Pagination Controls */}
+          {hasMore && (
+            <div className="mt-10 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((c) => Math.min(c + PAGE_SIZE, filtered.length))}
+                className="rounded-lg bg-[#141920] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#1A52B8] dark:bg-[#4C8BF5] dark:text-[#0D192B] dark:hover:bg-[#6CA2F8] whitespace-nowrap"
+              >
+                عرض المزيد ({Math.min(PAGE_SIZE, filtered.length - visibleCount)} مجسم إضافي)
+              </button>
+              {filtered.length - visibleCount > PAGE_SIZE && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(Math.min(filtered.length, 240))}
+                  className="rounded-lg border border-[#D8DFE8] bg-white px-5 py-2.5 text-xs font-semibold text-[#141920] transition-colors hover:border-[#1A52B8] dark:border-[#284266] dark:bg-[#14253D] dark:text-[#E6EEF8] whitespace-nowrap"
+                >
+                  عرض حتى {Math.min(filtered.length, 240)}
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

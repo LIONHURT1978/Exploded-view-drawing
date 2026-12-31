@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-paper: #F2F4F7;
+  --color-surface: #FFFFFF;
+  --color-ink: #141920;
+  --color-muted: #566170;
+  --color-hairline: #D8DFE8;
+  --color-cobalt: #1A52B8;
+  --color-signal: #C94A29;
+  --color-blueprint: #0D192B;
+  --color-blueprint-panel: #14253D;
+  --color-blueprint-line: #284266;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp drafting range slider */
+input[type="range"].draft-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].draft-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #1A52B8;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: grab;
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].draft-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.dark input[type="range"].draft-slider::-webkit-slider-thumb {
+  background: #4C8BF5;
+  border-color: #0D192B;
+}
+
+input[type="range"].draft-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #1A52B8;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: grab;
+}
+
+.dark input[type="range"].draft-slider::-moz-range-thumb {
+  background: #4C8BF5;
+  border-color: #0D192B;
+}
+
+/* Custom hairline scrollbars */
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(20, 25, 32, 0.16);
+  border-radius: 3px;
+}
+
+.dark .thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(230, 238, 248, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "مِقياس — أطلس الرسومات التفكيكية",
+  "description": "منصة هندسية تفاعلية لاستكشاف الرسومات التفكيكية ثلاثية الأبعاد (Exploded-view drawings) للسيارات والطائرات والقطارات والشاشات والدبابات والكلاشينكوف والمحركات والساعات والكاميرات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
