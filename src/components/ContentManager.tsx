@@ -3,11 +3,14 @@ import {
   ArrowRight,
   Box,
   Download,
+  Image as ImageIcon,
   Plus,
   Trash2,
   Upload,
 } from 'lucide-react';
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { ImageQualityControlPanel } from '@/src/components/ImageQualityControlPanel';
+import { runImageAudit } from '@/src/data/imageRegistry';
 import {
   deleteAssetBlob,
   parseExternalCadFile,
@@ -19,11 +22,16 @@ import type {
   CustomPartInput,
   Language,
 } from '@/src/types/encyclopedia';
-import type { CategoryId, ModelId } from '@/src/types/exploded';
+import type { CategoryId, ModelId, ModelSpec } from '@/src/types/exploded';
+import type { ArticleImageOverride, ImageOverrideMap } from '@/src/types/imageAudit';
 
 interface ContentManagerProps {
   lang: Language;
+  allModels: ModelSpec[];
   customModels: CustomModelPayload[];
+  imageOverrides: ImageOverrideMap;
+  onUpdateImageOverride: (override: ArticleImageOverride) => void;
+  onClearImageOverride: (articleId: string) => void;
   onAddModel: (payload: CustomModelPayload) => void;
   onDeleteModel: (id: string) => void;
   onImportModels: (items: CustomModelPayload[]) => void;
@@ -60,7 +68,11 @@ const emptyPart = (idx: number): CustomPartInput => ({
 
 export function ContentManager({
   lang,
+  allModels,
   customModels,
+  imageOverrides,
+  onUpdateImageOverride,
+  onClearImageOverride,
   onAddModel,
   onDeleteModel,
   onImportModels,
@@ -70,6 +82,12 @@ export function ContentManager({
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
   const cadInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [activeTab, setActiveTab] = useState<'models' | 'image_qc'>('image_qc');
+  const issueCount = useMemo(
+    () => runImageAudit(allModels, imageOverrides).issues.length,
+    [allModels, imageOverrides]
+  );
 
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -324,6 +342,48 @@ export function ContentManager({
         </div>
       </div>
 
+      {/* Top Management Tabs */}
+      <div className="mt-6 flex flex-wrap items-center gap-2 border-b border-[#D8DFE8] pb-3 dark:border-[#284266]">
+        <button
+          type="button"
+          onClick={() => setActiveTab('image_qc')}
+          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+            activeTab === 'image_qc'
+              ? 'bg-[#141920] text-white dark:bg-[#4C8BF5] dark:text-[#0D192B]'
+              : 'border border-[#D8DFE8] bg-white text-[#566170] hover:text-[#141920] dark:border-[#284266] dark:bg-[#14253D] dark:text-[#9BB0CA] dark:hover:text-[#E6EEF8]'
+          }`}
+        >
+          <ImageIcon className="h-3.5 w-3.5" />
+          <span>{isAr ? 'مراقبة جودة الصور' : 'IMAGE QUALITY CONTROL'}</span>
+          <span className="font-mono tabular-nums opacity-80">({issueCount})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('models')}
+          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
+            activeTab === 'models'
+              ? 'bg-[#141920] text-white dark:bg-[#4C8BF5] dark:text-[#0D192B]'
+              : 'border border-[#D8DFE8] bg-white text-[#566170] hover:text-[#141920] dark:border-[#284266] dark:bg-[#14253D] dark:text-[#9BB0CA] dark:hover:text-[#E6EEF8]'
+          }`}
+        >
+          <Box className="h-3.5 w-3.5" />
+          <span>{isAr ? 'إدارة النماذج والاستيراد' : 'Models & CAD Import'}</span>
+        </button>
+      </div>
+
+      {activeTab === 'image_qc' ? (
+        <div className="mt-6">
+          <ImageQualityControlPanel
+            lang={lang}
+            models={allModels}
+            imageOverrides={imageOverrides}
+            onUpdateImageOverride={onUpdateImageOverride}
+            onClearImageOverride={onClearImageOverride}
+            onOpenModel={onOpenModel}
+          />
+        </div>
+      ) : (
+      <>
       {/* Real CAD/3D Model Drop Zone */}
       <div className="mt-6 rounded-2xl border-2 border-dashed border-[#1A52B8]/40 bg-[#1A52B8]/5 p-5 dark:border-[#4C8BF5]/50 dark:bg-[#4C8BF5]/10">
         <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
@@ -629,6 +689,8 @@ export function ContentManager({
           )}
         </section>
       </div>
+      </>
+      )}
     </main>
   );
 }

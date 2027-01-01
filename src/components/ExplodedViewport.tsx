@@ -6,7 +6,7 @@ import { loadExternalAssemblyById } from '@/src/scene/assetLoader';
 import { buildModelAssembly } from '@/src/scene/builders';
 import { BuiltAssembly, createBuildContext } from '@/src/scene/builders/helpers';
 import { createContactShadowTexture } from '@/src/scene/textures';
-import { getRealisticPreviewUrl } from '@/src/data/previewAssets';
+import { resolveArticleImage } from '@/src/data/imageRegistry';
 import type { Language } from '@/src/types/encyclopedia';
 import type {
   CameraPreset,
@@ -15,6 +15,7 @@ import type {
   RenderStyle,
   StudioViewMode,
 } from '@/src/types/exploded';
+import type { ImageOverrideMap } from '@/src/types/imageAudit';
 
 export interface ExplodedViewportHandle {
   captureSnapshot: () => void;
@@ -37,6 +38,7 @@ interface ExplodedViewportProps {
   hiddenGroups?: string[];
   simActive?: boolean;
   lang?: Language;
+  imageOverrides?: ImageOverrideMap;
   onSwitchTo3D?: () => void;
   onSelectPart: (partId: string | null) => void;
 }
@@ -189,6 +191,7 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       hiddenGroups = [],
       simActive = false,
       lang = 'ar',
+      imageOverrides,
       onSwitchTo3D,
       onSelectPart,
     },
@@ -197,6 +200,7 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
     const mountRef = useRef<HTMLDivElement | null>(null);
     const [webglFailed, setWebglFailed] = useState(false);
     const [loadingAsset, setLoadingAsset] = useState(false);
+    const [posterFailedKey, setPosterFailedKey] = useState<string | null>(null);
     const [callouts, setCallouts] = useState<ProjectedCallout[]>([]);
     const [hoveredPartName, setHoveredPartName] = useState<string | null>(null);
 
@@ -834,10 +838,23 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       api.requestRender();
     }, [renderStyle, isDark, selectedPartId, isolatedPartId]);
 
-    // Resolve real exploded-view photo for every model (exact hero render or category reference)
-    const preview = getRealisticPreviewUrl(model);
+    // Strictly resolve article image record by stable article ID
+    const imageRecord = resolveArticleImage(model, imageOverrides);
     const isAr = (lang ?? 'ar') === 'ar';
-    const isPosterVisible = viewMode === 'poster2d' && Boolean(preview.url);
+    const currentPosterKey = `${model.id}:${imageRecord.imageUrl ?? ''}`;
+    const hasValidPoster = Boolean(imageRecord.imageUrl) && posterFailedKey !== currentPosterKey;
+    const isPosterVisible = viewMode === 'poster2d' && hasValidPoster;
+    const captionText = imageRecord.imageVerified
+      ? isAr
+        ? 'رسم تفكيكي موثّق ومطابق للنموذج'
+        : 'Verified exploded diagram matching this article'
+      : imageRecord.imageStatus === 'suspected_mismatch'
+        ? isAr
+          ? 'تحذير: اشتباه عدم تطابق — قيد المراجعة الإدارية'
+          : 'Warning: suspected mismatch — under review'
+        : isAr
+          ? 'صورة غير موثّقة بانتظار المراجعة — يتوفر التفكيك التفاعلي 3D أيضاً'
+          : 'Unverified image pending review — interactive 3D explosion also available';
 
     return (
       <div className="relative h-full w-full overflow-hidden select-none">
@@ -851,30 +868,28 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
         {/* WebGL Fallback */}
         {webglFailed && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#F2F4F7] dark:bg-[#0D192B] p-6 text-center">
-            {preview.url ? (
+            {hasValidPoster && imageRecord.imageUrl ? (
               <>
                 <img
-                  src={preview.url}
-                  alt={isAr ? model.nameAr : model.nameEn}
+                  src={imageRecord.imageUrl}
+                  alt={imageRecord.imageAlt || (isAr ? model.nameAr : model.nameEn)}
                   referrerPolicy="no-referrer"
+                  onError={() => setPosterFailedKey(currentPosterKey)}
                   className="max-h-[70vh] w-auto rounded-xl border border-[#D8DFE8] dark:border-[#284266] object-contain"
                 />
-                <p className="text-xs text-[#566170] dark:text-[#9BB0CA]">
-                  {preview.isExactPoster
-                    ? isAr
-                      ? 'صورة تفكيكية مطابقة للنموذج'
-                      : 'Exact model exploded photo'
-                    : isAr
-                      ? 'صورة تفكيكية مرجعية للفئة'
-                      : 'Category reference exploded photo'}
-                </p>
+                <p className="text-xs text-[#566170] dark:text-[#9BB0CA]">{captionText}</p>
               </>
             ) : (
-              <p className="text-sm text-[#566170] dark:text-[#9BB0CA]">
-                {isAr
-                  ? 'تعذّر تشغيل العرض ثلاثي الأبعاد في هذا المتصفح.'
-                  : 'Unable to initialize 3D view in this browser.'}
-              </p>
+              <div className="max-w-md space-y-2 rounded-xl border border-dashed border-[#D8DFE8] bg-white p-6 dark:border-[#284266] dark:bg-[#14253D]">
+                <p className="text-sm font-semibold text-[#141920] dark:text-[#E6EEF8]">
+                  {isAr ? model.nameAr : model.nameEn}
+                </p>
+                <p className="text-xs text-[#566170] dark:text-[#9BB0CA]">
+                  {isAr
+                    ? 'الرسم التفكيكي غير متوفر بعد، وتعذّر تشغيل العرض ثلاثي الأبعاد في هذا المتصفح.'
+                    : 'Technical illustration not yet available, and 3D view could not initialize in this browser.'}
+                </p>
+              </div>
             )}
           </div>
         )}
@@ -891,26 +906,29 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
           </div>
         )}
 
-        {/* Real Exploded-View Photo Mode (available for all 1,009 models) */}
-        {isPosterVisible && (
+        {/* Verified / Reviewed Exploded-View Photo Mode (only when an article image is assigned) */}
+        {isPosterVisible && imageRecord.imageUrl && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#F2F4F7] dark:bg-[#0D192B] px-6 pt-28 pb-24 sm:px-10 sm:pt-24">
             <div className="relative flex min-h-0 max-h-full w-full max-w-5xl flex-1 items-center justify-center">
               <img
-                src={preview.url}
-                alt={`${isAr ? 'صورة تفكيكية حقيقية:' : 'Real exploded photo:'} ${isAr ? model.nameAr : model.nameEn}`}
+                src={imageRecord.imageUrl}
+                alt={imageRecord.imageAlt || `${isAr ? 'صورة تفكيكية:' : 'Exploded view:'} ${isAr ? model.nameAr : model.nameEn}`}
                 referrerPolicy="no-referrer"
+                onError={() => setPosterFailedKey(currentPosterKey)}
                 className="max-h-full max-w-full rounded-xl object-contain shadow-sm border border-[#D8DFE8] bg-white dark:border-[#284266] dark:bg-[#111E33]"
               />
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 text-center">
-              <p className="text-xs font-medium text-[#566170] dark:text-[#9BB0CA]">
-                {preview.isExactPoster
-                  ? isAr
-                    ? 'صورة تفكيكية مطابقة للنموذج'
-                    : 'Exact model exploded photo'
-                  : isAr
-                    ? 'صورة تفكيكية مرجعية للفئة — يتوفر التفكيك التفاعلي 3D أيضاً'
-                    : 'Category reference exploded photo — interactive 3D explosion also available'}
+              <p
+                className={`text-xs font-medium ${
+                  imageRecord.imageStatus === 'suspected_mismatch'
+                    ? 'text-[#C94A29]'
+                    : !imageRecord.imageVerified
+                      ? 'text-[#B45309] dark:text-[#F59E0B]'
+                      : 'text-[#566170] dark:text-[#9BB0CA]'
+                }`}
+              >
+                {captionText}
               </p>
               {onSwitchTo3D && (
                 <button

@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { getPartEncyclopedia } from '@/src/data/partKnowledge';
-import { getRealisticPreviewUrl } from '@/src/data/previewAssets';
+import { resolveArticleImage } from '@/src/data/imageRegistry';
 import type {
   CustomPartInput,
   Language,
@@ -31,6 +31,7 @@ import type {
   SimulationId,
 } from '@/src/types/encyclopedia';
 import type { ModelSpec, PartSpec } from '@/src/types/exploded';
+import type { ImageOverrideMap } from '@/src/types/imageAudit';
 
 interface PartEncyclopediaModalProps {
   open: boolean;
@@ -39,6 +40,7 @@ interface PartEncyclopediaModalProps {
   part: PartSpec | null;
   customMeta?: CustomPartInput;
   lang: Language;
+  imageOverrides?: ImageOverrideMap;
   initialTab?: PartTabId;
   isFavoritePart: boolean;
   onToggleFavoritePart: (key: string) => void;
@@ -229,6 +231,7 @@ export function PartEncyclopediaModal({
   part,
   customMeta,
   lang,
+  imageOverrides,
   initialTab = 'overview',
   isFavoritePart,
   onToggleFavoritePart,
@@ -251,11 +254,13 @@ export function PartEncyclopediaModal({
       setActiveTab(initialTab);
       setAnswers({});
       setQuizSubmitted(false);
-      setMediaMode('photo');
+      setMediaMode(
+        part?.photoUrl || resolveArticleImage(model, imageOverrides).imageUrl ? 'photo' : 'schematic'
+      );
       setSelectedGalleryUrl(null);
       setZoomedPhoto(null);
     }
-  }, [open, part?.id, part?.photoUrl, initialTab]);
+  }, [open, part?.id, part?.photoUrl, model, imageOverrides, initialTab]);
 
   useEffect(() => {
     if (!open) return;
@@ -282,7 +287,8 @@ export function PartEncyclopediaModal({
   const partKey = `${model.id}:${part.id}`;
   const principle = PRINCIPLE_LABELS[entry.principleTag];
   const simInfo = entry.simulationId ? SIM_LABELS[entry.simulationId] : null;
-  const activePhotoUrl = selectedGalleryUrl ?? part.photoUrl ?? getRealisticPreviewUrl(model).url;
+  const resolvedArticleImg = resolveArticleImage(model, imageOverrides);
+  const activePhotoUrl = selectedGalleryUrl ?? part.photoUrl ?? resolvedArticleImg.imageUrl ?? null;
   const activePhotoCaption =
     model.galleryPhotos?.find((g) => g.url === activePhotoUrl)?.[isAr ? 'captionAr' : 'captionEn'] ??
     (isAr ? entry.nameAr : entry.nameEn);
@@ -400,32 +406,34 @@ export function PartEncyclopediaModal({
           {activeTab === 'overview' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
               <div className="space-y-4 lg:col-span-2">
-                <div className="flex items-center gap-1 rounded-lg bg-[#F2F4F7] p-1 dark:bg-[#0D192B]">
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode('photo')}
-                    className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
-                      mediaMode === 'photo'
-                        ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
-                        : 'text-[#566170] dark:text-[#9BB0CA]'
-                    }`}
-                  >
-                    {isAr ? 'صورة واقعية للأجزاء' : 'Realistic Parts Photo'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setMediaMode('schematic')}
-                    className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
-                      mediaMode === 'schematic'
-                        ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
-                        : 'text-[#566170] dark:text-[#9BB0CA]'
-                    }`}
-                  >
-                    {isAr ? 'مخطط مبدأ العمل' : 'Principle Schematic'}
-                  </button>
-                </div>
+                {activePhotoUrl && (
+                  <div className="flex items-center gap-1 rounded-lg bg-[#F2F4F7] p-1 dark:bg-[#0D192B]">
+                    <button
+                      type="button"
+                      onClick={() => setMediaMode('photo')}
+                      className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+                        mediaMode === 'photo'
+                          ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
+                          : 'text-[#566170] dark:text-[#9BB0CA]'
+                      }`}
+                    >
+                      {isAr ? 'صورة واقعية للأجزاء' : 'Realistic Parts Photo'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMediaMode('schematic')}
+                      className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+                        mediaMode === 'schematic'
+                          ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
+                          : 'text-[#566170] dark:text-[#9BB0CA]'
+                      }`}
+                    >
+                      {isAr ? 'مخطط مبدأ العمل' : 'Principle Schematic'}
+                    </button>
+                  </div>
+                )}
 
-                {mediaMode === 'photo' ? (
+                {mediaMode === 'photo' && activePhotoUrl ? (
                   <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-[#D8DFE8] bg-[#F2F4F7] dark:border-[#284266] dark:bg-[#E8EDF3]">
                     <button
                       type="button"

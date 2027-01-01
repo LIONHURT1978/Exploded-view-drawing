@@ -1,9 +1,11 @@
-import { ArrowLeft, ArrowRight, Bookmark, Box, Search, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, Search, Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { BlueprintSvgIcon } from '@/src/components/BlueprintSvgIcon';
 import { CATEGORIES } from '@/src/data/catalog';
-import { getRealisticPreviewUrl } from '@/src/data/previewAssets';
+import { resolveArticleImage } from '@/src/data/imageRegistry';
 import type { Language } from '@/src/types/encyclopedia';
 import type { CategoryId, ModelId, ModelSpec } from '@/src/types/exploded';
+import type { ImageOverrideMap } from '@/src/types/imageAudit';
 
 interface CatalogViewProps {
   models: ModelSpec[];
@@ -11,6 +13,7 @@ interface CatalogViewProps {
   initialCategory?: CategoryId;
   activeModelId: ModelId;
   favorites: ModelId[];
+  imageOverrides?: ImageOverrideMap;
   onToggleFavorite: (id: ModelId) => void;
   onSelectModel: (id: ModelId) => void;
   onPickRandom: () => void;
@@ -24,6 +27,7 @@ export function CatalogView({
   initialCategory = 'all',
   activeModelId,
   favorites,
+  imageOverrides,
   onToggleFavorite,
   onSelectModel,
   onPickRandom,
@@ -175,8 +179,9 @@ export function CatalogView({
             {visibleItems.map((item) => {
               const isFav = favorites.includes(item.id);
               const isCurrent = item.id === activeModelId;
-              const preview = getRealisticPreviewUrl(item);
-              const hasFailed = Boolean(failedImages[item.id]);
+              const record = resolveArticleImage(item, imageOverrides);
+              const hasFailed = Boolean(failedImages[`${item.id}:${record.imageUrl ?? ''}`]);
+              const showImage = Boolean(record.imageUrl) && !hasFailed;
               return (
                 <article
                   key={item.id}
@@ -190,25 +195,43 @@ export function CatalogView({
                   <button
                     type="button"
                     onClick={() => onSelectModel(item.id)}
-                    className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2F4F7] dark:bg-[#E8EDF3]"
+                    className={`relative aspect-[4/3] w-full overflow-hidden ${
+                      showImage
+                        ? 'bg-[#F2F4F7] dark:bg-[#E8EDF3]'
+                        : 'bg-[#EEF3F8] p-4 dark:bg-[#0E1C30]'
+                    }`}
                   >
-                    {!hasFailed ? (
+                    {showImage && record.imageUrl ? (
                       <img
-                        src={preview.url}
-                        alt={isAr ? `عرض تفكيكي: ${item.nameAr}` : `Exploded view: ${item.nameEn}`}
+                        src={record.imageUrl}
+                        alt={record.imageAlt || (isAr ? `عرض تفكيكي: ${item.nameAr}` : `Exploded view: ${item.nameEn}`)}
                         referrerPolicy="no-referrer"
                         loading="lazy"
                         onError={() =>
-                          setFailedImages((prev) => ({ ...prev, [item.id]: true }))
+                          setFailedImages((prev) => ({
+                            ...prev,
+                            [`${item.id}:${record.imageUrl ?? ''}`]: true,
+                          }))
                         }
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#ECEFF4] to-[#DCE3EC] px-4 text-center text-[#566170]">
-                        <Box className="h-8 w-8 opacity-60" />
-                        <span className="line-clamp-1 text-xs font-medium">
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-center transition-transform duration-300 group-hover:scale-[1.02]">
+                        <BlueprintSvgIcon
+                          id={item.id}
+                          archetype={item.parametric?.archetype}
+                          primaryColor={item.parametric?.primaryColor}
+                          accentColor={item.parametric?.accentColor}
+                          className="h-full w-full max-h-[145px]"
+                        />
+                        <p className="line-clamp-1 max-w-[90%] text-xs font-semibold text-[#141920] dark:text-[#E6EEF8]">
                           {isAr ? item.nameAr : item.nameEn}
-                        </span>
+                        </p>
+                        <p className="text-[11px] text-[#566170] dark:text-[#9BB0CA]">
+                          {isAr
+                            ? 'الرسم التفكيكي غير متوفر بعد'
+                            : 'Technical illustration not yet available'}
+                        </p>
                       </div>
                     )}
                   </button>
@@ -249,7 +272,31 @@ export function CatalogView({
                     </p>
 
                     <div className="mt-2.5 flex items-center gap-2 text-[11px] text-[#566170] dark:text-[#9BB0CA]">
-                      <span>{preview.isExactPoster ? (isAr ? 'رسم تفكيكي مطابق' : 'Exact render') : (isAr ? 'صورة مرجعية للفئة' : 'Category reference')}</span>
+                      <span
+                        className={
+                          showImage && record.imageStatus === 'suspected_mismatch'
+                            ? 'font-medium text-[#C94A29]'
+                            : showImage && !record.imageVerified
+                              ? 'font-medium text-[#B45309] dark:text-[#F59E0B]'
+                              : ''
+                        }
+                      >
+                        {showImage
+                          ? record.imageVerified
+                            ? isAr
+                              ? 'موثّقة — رسم تفكيكي مطابق'
+                              : 'Verified — matching diagram'
+                            : record.imageStatus === 'suspected_mismatch'
+                              ? isAr
+                                ? 'اشتباه عدم تطابق — قيد المراجعة'
+                                : 'Suspected mismatch — review needed'
+                              : isAr
+                                ? 'غير موثّقة — بانتظار المراجعة'
+                                : 'Unverified — pending review'
+                          : isAr
+                            ? 'الرسم التفكيكي غير متوفر بعد · يتوفر تفكيك ثلاثي الأبعاد'
+                            : 'Illustration not yet available · 3D view available'}
+                      </span>
                     </div>
 
                     <div className="mt-auto flex items-center justify-between border-t border-[#E6ECF2] pt-3.5 dark:border-[#223957]">
