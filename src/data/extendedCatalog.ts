@@ -58,15 +58,31 @@ const ARCHETYPE_PARTS: Record<ArchetypeId, Omit<PartSpec, 'explodeOrder'>[]> = {
     { id: 'wheels', number: '07', nameAr: 'مجموعة العجلات والمكابح', nameEn: 'Wheels & Brake Set', materialAr: 'مطاط وسبائك خفيفة', groupAr: 'الحركة', descriptionAr: 'الإطارات الأربعة والجنوط وأقراص المكابح الميكانيكية.' },
     { id: 'lights_trim', number: '08', nameAr: 'وحدات الإضاءة والشبك', nameEn: 'Lighting & Front Grille', materialAr: 'بولي كربونات وLED', groupAr: 'الكهرباء', descriptionAr: 'المصابيح الأمامية والخلفية وشبك التهوية الأمامي.' },
   ],
+  heavy_truck: [
+    { id: 'ladder_chassis', number: '01', nameAr: 'شاصيه السلم الفولاذي والعوارض', nameEn: 'Steel Ladder Frame & Crossmembers', materialAr: 'فولاذ مقوى مجلفن', groupAr: 'الشاصيه', descriptionAr: 'عارضتان طوليتان على شكل حرف C مع 7 عوارض عرضية وبراغي تثبيت سداسية وواقي خلفي مضاد للانزلاق.' },
+    { id: 'cab_shell', number: '02', nameAr: 'كابينة القيادة والشبك والمصد والدرجات', nameEn: 'Cab-Over Shell, Grille & Steps', materialAr: 'فولاذ مطلي وألمنيوم', groupAr: 'الكابينة', descriptionAr: 'هيكل كابينة أوروبية أمامية مع شبك تبريد بشرائح كرومية ومصد ثقيل بمصابيح LED ودرجات صعود مضادة للانزلاق.' },
+    { id: 'cab_glass', number: '03', nameAr: 'الزجاج البانورامي والمرايا والمسّاحات', nameEn: 'Windshield, Mirrors & Wipers', materialAr: 'زجاج مصفح وفولاذ', groupAr: 'الكابينة', descriptionAr: 'زجاج أمامي واسع، حاجب شمس بمصابيح كهرمانية، مسّاحتان مزدوجتان، ومرايا جانبية واسعة الزاوية على أذرع أنبوبية.' },
+    { id: 'cab_interior', number: '04', nameAr: 'المقصورة الداخلية والمقاعد والسرير', nameEn: 'Air-Ride Seats, Dash & Sleeper', materialAr: 'جلد ونسيج وبوليمر', groupAr: 'الداخلية', descriptionAr: 'مقعدان هوائيان مريحان، مقود شاحنة كبير، لوحة عدادات رقمية، وسرير استراحة خلفي للسائق.' },
+    { id: 'cargo_box', number: '05', nameAr: 'صندوق الشحن والأبواب الخلفية المزدوجة', nameEn: 'Corrugated Cargo Box & Doors', materialAr: 'ألمنيوم مضلع وفولاذ', groupAr: 'الحمولة', descriptionAr: 'حاوية نقل معزولة بأضلاع تقوية جانبية، إطارات ألمنيوم، ومصدات مطاطية وأبواب خلفية بأقفال فولاذية عمودية.' },
+    { id: 'roof_fairing', number: '06', nameAr: 'موجّه الهواء العلوي والأبواق', nameEn: 'Aero Roof Deflector & Air Horns', materialAr: 'ألياف مركبة وكروم', groupAr: 'الديناميكا الهوائية', descriptionAr: 'سبويلر هوائي علوي يقلل مقاومة الرياح مع زعانف جانبية وأبواق هوائية كرومية وشريط تحذير كهرماني.' },
+    { id: 'powertrain', number: '07', nameAr: 'وحدة الدفع والتروس وعمود الإدارة', nameEn: 'Electric Drive Unit & Driveshaft', materialAr: 'ألمنيوم وفولاذ مطروق', groupAr: 'القوة', descriptionAr: 'محرك كهربائي/منظومة دفع مزعنفة مع علبة تروس تخفيض متعشقة وعمود إدارة بوصلات صليبية نحو المحاور الخلفية.' },
+    { id: 'battery_pack', number: '08', nameAr: 'حزم البطاريات الجانبية وكابلات الجهد', nameEn: 'Chassis Battery Packs & HV Cables', materialAr: 'خلايا ليثيوم وألمنيوم', groupAr: 'الطاقة', descriptionAr: 'وحدتا بطاريات عالية السعة مثبتتان على جانبي الشاصيه مع كابلات برتقالية مدرّعة عالية الجهد.' },
+    { id: 'cooling_system', number: '09', nameAr: 'المبرد الأمامي والمراوح والخراطيم', nameEn: 'Radiator, Dual Fans & Hoses', materialAr: 'ألمنيوم وسيليكون مقوى', groupAr: 'التبريد', descriptionAr: 'مبرد أمامي مزعنف خلف الشبك بمروحتين كهربائيتين دوّارتين وخراطيم سيليكون زرقاء.' },
+    { id: 'suspension', number: '10', nameAr: 'محاور الدفع الخلفية والتعليق الهوائي', nameEn: 'Front Beam & Tandem Air Suspension', materialAr: 'فولاذ مطروق ومطاط', groupAr: 'التعليق', descriptionAr: 'محور توجيه أمامي بنوابض ورقية ومحورين خلفيين مزدوجين بتروس تفاضلية و8 وسائد تعليق هوائي ومخمدات.' },
+    { id: 'brakes_system', number: '11', nameAr: 'المكابح الهوائية وخزانات الهواء', nameEn: 'Air Brake Discs & Compressed Tanks', materialAr: 'فولاذ مهوى وألمنيوم', groupAr: 'المكابح', descriptionAr: 'أقراص وملاقط مكابح هوائية على جميع المحاور مع خزانين أسطوانيين للهواء المضغوط وخطوط مجدولة.' },
+    { id: 'wheels_tires', number: '12', nameAr: 'العجلات الثقيلة 6×4 (10 إطارات)', nameEn: '6×4 Heavy Wheels & Dual Rear Tires', materialAr: 'مطاط ثقيل وألمنيوم', groupAr: 'الحركة', descriptionAr: 'عجلتان أماميتان عريضتان و8 عجلات خلفية مزدوجة بإطارات مقولبة وأغطية صرة مركزية و8 صواميل لكل عجلة.' },
+  ],
   motorcycle: [
-    { id: 'frame', number: '01', nameAr: 'الهيكل الأنبوبي الرئيسي', nameEn: 'Tubular Main Frame', materialAr: 'فولاذ كرومولي', groupAr: 'الهيكل', descriptionAr: 'الشاصيه الخفيف الصلب الذي يربط المقود بالعجلات والمحرك.' },
-    { id: 'engine', number: '02', nameAr: 'المحرك أو حزمة البطارية', nameEn: 'Engine / Battery Core', materialAr: 'ألمنيوم وفولاذ', groupAr: 'القوة', descriptionAr: 'الوحدة الدافعة المتمركزة أسفل الهيكل لخفض مركز الثقل.' },
-    { id: 'tank', number: '03', nameAr: 'خزان الوقود والغطاء', nameEn: 'Tank & Fairing Shell', materialAr: 'ألياف مركبة مطلية', groupAr: 'الهيكل', descriptionAr: 'الغلاف الانسيابي العلوي وخزان الطاقة الرئيسي.' },
-    { id: 'seat', number: '04', nameAr: 'المقعد المبطن', nameEn: 'Ergonomic Saddle Seat', materialAr: 'جلد صناعي وإسفنج', groupAr: 'الداخلية', descriptionAr: 'مقعد مريح ومرتكز على ذيل الهيكل الخلفي.' },
-    { id: 'fork_front', number: '05', nameAr: 'الشوكة الأمامية والمقود', nameEn: 'Front Fork & Handlebar', materialAr: 'ألمنيوم مخرط', groupAr: 'التوجيه', descriptionAr: 'مساعدات التوجيه الأمامية والمقود المزود بأدوات التحكم.' },
-    { id: 'wheel_front', number: '06', nameAr: 'العجلة الأمامية والقرص', nameEn: 'Front Wheel & Rotor', materialAr: 'مطاط وألمنيوم', groupAr: 'الحركة', descriptionAr: 'العجلة الموجهة المزودة بقرص مكابح مهوى.' },
-    { id: 'wheel_rear', number: '07', nameAr: 'العجلة الخلفية وذراع التأرجح', nameEn: 'Rear Wheel & Swingarm', materialAr: 'مطاط وفولاذ', groupAr: 'الحركة', descriptionAr: 'تنقل العزم إلى الطريق عبر سلسلة أو عمود حركة.' },
-    { id: 'exhaust', number: '08', nameAr: 'العادم ووحدة الإضاءة', nameEn: 'Exhaust & Headlamp', materialAr: 'فولاذ مقاوم للحرارة', groupAr: 'الملحقات', descriptionAr: 'مخرج العادم الجانبي ومصباح المقدمة الكاشف.' },
+    { id: 'frame', number: '01', nameAr: 'الهيكل الأنبوبي الشبكي (Trellis)', nameEn: 'Tubular Trellis Main Frame', materialAr: 'فولاذ كرومولي وألمنيوم', groupAr: 'الهيكل', descriptionAr: 'قفص أنبوبي مثلثي خفيف وعالي الصلابة مع رقبة التوجيه، الهيكل الفرعي الخلفي، دواسات الأقدام والسنادة.' },
+    { id: 'engine', number: '02', nameAr: 'المحرك المزعنف وغطاء القابض والترس', nameEn: 'Finned Engine Core & Clutch', materialAr: 'ألمنيوم مصبوب وفولاذ', groupAr: 'القوة', descriptionAr: 'كتلة محرك متعددة الأسطوانات بزعانف تبريد، غطاء قابض ببراغي سداسية، وترس جر أمامي متحرك.' },
+    { id: 'tank', number: '03', nameAr: 'خزان الوقود والأغطية الانسيابية', nameEn: 'Sculpted Tank & Side Fairings', materialAr: 'ألياف مركبة مطلية', groupAr: 'الهيكل', descriptionAr: 'خزان وقود انسيابي منحوت بغطاء ألمنيوم CNC مع ألواح جانبية مهوّاة وأجنحة كربونية سفلية.' },
+    { id: 'seat', number: '04', nameAr: 'المقعد المتدرج وذيل الدراجة وLED', nameEn: 'Stepped Saddle & Tail Cowl', materialAr: 'جلد صناعي وكربون', groupAr: 'الداخلية', descriptionAr: 'مقعد قيادة مريح منحوت مع ذيل خلفي رياضي وإضاءة خلفية LED وحامل اللوحة.' },
+    { id: 'fork_front', number: '05', nameAr: 'الشوكة المقلوبة USD والمقود والشاشة', nameEn: 'Inverted USD Forks, Bars & TFT', materialAr: 'ألمنيوم مؤكسد ذهبي', groupAr: 'التوجيه', descriptionAr: 'مساعدات مقلوبة ذهبية مع مشابك ثلاثية CNC، مقود رياضي بمقابض ومكابح، رفرف أمامي وشاشة TFT رقمية.' },
+    { id: 'wheel_front', number: '06', nameAr: 'العجلة الأمامية وقرصا المكابح المزدوجان', nameEn: 'Front 10-Spoke Wheel & Dual Rotors', materialAr: 'مطاط وألمنيوم وفولاذ', groupAr: 'الحركة', descriptionAr: 'إطار رياضي مقولب مع جنط 10 أضلاع وقرصين مثقبين عائمين وملاقط فرامل شعاعية حمراء.' },
+    { id: 'wheel_rear', number: '07', nameAr: 'العجلة الخلفية والذراع والممتص والسلسلة', nameEn: 'Rear Wheel, Swingarm & Monoshock', materialAr: 'ألمنيوم وفولاذ مطروق', groupAr: 'الحركة', descriptionAr: 'عجلة خلفية عريضة مع ذراع تأرجح مزدوج، نابض تعليق خلفي حلزوني، قرص مكابح، ترس خلفي وسلسلة نقل حركة.' },
+    { id: 'exhaust', number: '08', nameAr: 'أنابيب العادم المنحنية وكاتم التيتانيوم', nameEn: '4-into-1 Headers & Carbon Muffler', materialAr: 'تيتانيوم وألياف كربون', groupAr: 'العادم', descriptionAr: 'مواسير عادم منحنية 4-في-1 من المحرك حتى كاتم صوت كربوني مرفوع بفوهة تيتانيوم.' },
+    { id: 'lighting_elec', number: '09', nameAr: 'المصابيح LED والزجاج الأمامي والمبرد', nameEn: 'Projector Headlamps, Screen & Radiator', materialAr: 'ألمنيوم وبولي كربونات', groupAr: 'التبريد والإنارة', descriptionAr: 'عدستا إنارة LED أمامية وزجاج هوائي شفاف مع مبرد ماء ألمنيوم مزعنف خلف العجلة الأمامية.' },
+    { id: 'drivetrain_controls', number: '10', nameAr: 'البطارية ووحدة ABS والتوصيلات', nameEn: 'Lithium Battery, ABS & Harness', materialAr: 'ليثيوم ونحاس وألمنيوم', groupAr: 'الكهرباء', descriptionAr: 'بطارية ليثيوم بأقطاب نحاسية مع وحدة تحكم المكابح المانعة للانغلاق ABS والضفيرة الكهربائية.' },
   ],
   heavy_machinery: [
     { id: 'base_track', number: '01', nameAr: 'القاعدة المجنزرة أو الهيكل', nameEn: 'Undercarriage Base', materialAr: 'فولاذ ثقيل', groupAr: 'الحركة', descriptionAr: 'تحمل الأوزان الهائلة وتوفر ثباتاً عالياً في مواقع العمل.' },
@@ -268,14 +284,14 @@ const CATEGORY_BANKS: CategoryBlueprints[] = [
     baseItems: [
       { ar: 'سيارة سيدان عائلية', en: 'Family Sedan', arch: 'vehicle_sedan', scale: '1:18' },
       { ar: 'سيارة دفع رباعي SUV', en: 'All-Terrain SUV', arch: 'vehicle_sedan', scale: '1:18' },
-      { ar: 'شاحنة نقل ثقيل', en: 'Heavy Cargo Truck', arch: 'vehicle_sedan', scale: '1:32' },
-      { ar: 'حافلة ركاب حضرية', en: 'City Transit Bus', arch: 'vehicle_sedan', scale: '1:43' },
-      { ar: 'سيارة إسعاف مجهزة', en: 'Emergency Ambulance', arch: 'vehicle_sedan', scale: '1:24' },
-      { ar: 'شاحنة إطفاء حرائق', en: 'Fire Rescue Engine', arch: 'vehicle_sedan', scale: '1:32' },
+      { ar: 'شاحنة نقل ثقيل', en: 'Heavy Cargo Truck', arch: 'heavy_truck', scale: '1:32' },
+      { ar: 'حافلة ركاب حضرية', en: 'City Transit Bus', arch: 'heavy_truck', scale: '1:43' },
+      { ar: 'سيارة إسعاف مجهزة', en: 'Emergency Ambulance', arch: 'heavy_truck', scale: '1:24' },
+      { ar: 'شاحنة إطفاء حرائق', en: 'Fire Rescue Engine', arch: 'heavy_truck', scale: '1:32' },
       { ar: 'سيارة فورمولا سباق', en: 'Formula Race Car', arch: 'vehicle_sedan', scale: '1:18' },
-      { ar: 'سيارة بيك أب رباعية', en: 'Pickup Utility Truck', arch: 'vehicle_sedan', scale: '1:24' },
+      { ar: 'سيارة بيك أب رباعية', en: 'Pickup Utility Truck', arch: 'heavy_truck', scale: '1:24' },
       { ar: 'سيارة أجرة كلاسيكية', en: 'Classic City Taxi', arch: 'vehicle_sedan', scale: '1:24' },
-      { ar: 'شاحنة توصيل مبردة', en: 'Refrigerated Van', arch: 'vehicle_sedan', scale: '1:32' },
+      { ar: 'شاحنة توصيل مبردة', en: 'Refrigerated Van', arch: 'heavy_truck', scale: '1:32' },
       { ar: 'سيارة كوبيه سياحية', en: 'Grand Tourer Coupe', arch: 'vehicle_sedan', scale: '1:18' },
       { ar: 'سيارة رالي صحراوية', en: 'Desert Rally Raid Car', arch: 'vehicle_sedan', scale: '1:24' },
       { ar: 'دراجة نارية رياضية', en: 'Sport Motorcycle', arch: 'motorcycle', scale: '1:12' },
@@ -285,7 +301,7 @@ const CATEGORY_BANKS: CategoryBlueprints[] = [
       { ar: 'دراجة طرق سريعة', en: 'Road Racing Bike', arch: 'motorcycle', scale: '1:10' },
       { ar: 'دراجة مغامرات صحراوية', en: 'Adventure Enduro Bike', arch: 'motorcycle', scale: '1:12' },
       { ar: 'دراجة نارية ثلاثية', en: 'Touring Trike', arch: 'motorcycle', scale: '1:12' },
-      { ar: 'مقطورة نقل سيارات', en: 'Car Carrier Trailer', arch: 'vehicle_sedan', scale: '1:43' },
+      { ar: 'مقطورة نقل سيارات', en: 'Car Carrier Trailer', arch: 'heavy_truck', scale: '1:43' },
     ],
     variants: [
       { ar: 'كهربائية حديثة', en: 'Electric Gen', eraShift: 2025, primary: 0x3b6ea5, accent: 0x1a52b8 },
@@ -724,6 +740,19 @@ export function getExtendedCatalog(): ModelSpec[] {
         const code = `${bank.prefix}-${String(created + 1).padStart(3, '0')}`;
         const eraYear = base.era ?? String(variant.eraShift - Math.floor(r1 * 5));
 
+        const isTruck = base.arch === 'heavy_truck';
+        const isMoto = base.arch === 'motorcycle';
+        const defaultCam: [number, number, number] = isTruck
+          ? [8.6, 4.1, 9.6]
+          : isMoto
+            ? [4.2, 2.0, 4.6]
+            : bank.defaultCamera;
+        const defaultTgt: [number, number, number] = isTruck
+          ? [0, 1.55, 0]
+          : isMoto
+            ? [0, 0.85, 0]
+            : bank.defaultTarget;
+
         list.push({
           id,
           code,
@@ -735,8 +764,9 @@ export function getExtendedCatalog(): ModelSpec[] {
           scaleLabel: base.scale ?? '1:10',
           summaryAr: `رسم تفكيكي هندسي يوضح المكونات الأساسية وتجميع ${base.ar} (${variant.ar})، مع محاور الفصل والمواد المستخدمة في البنية الداخلية والخارجية.`,
           parametric,
-          defaultCameraPos: bank.defaultCamera,
-          defaultTarget: bank.defaultTarget,
+          supportsSim: isTruck || isMoto,
+          defaultCameraPos: defaultCam,
+          defaultTarget: defaultTgt,
           explodeSpread: 1.0,
           parts,
         });

@@ -41,9 +41,20 @@ import type {
   CameraPreset,
   CategoryId,
   ModelId,
+  ModelSpec,
   RenderStyle,
   StudioViewMode,
 } from '@/src/types/exploded';
+
+const shouldDefaultToPhoto = (m?: ModelSpec): boolean => {
+  if (!m) return false;
+  return (
+    !m.isHero &&
+    !m.externalAssetId &&
+    m.parametric?.archetype !== 'heavy_truck' &&
+    m.parametric?.archetype !== 'motorcycle'
+  );
+};
 
 const FAVORITES_KEY = 'miqyas_favorites_v1';
 const FAV_PARTS_KEY = 'miqyas_fav_parts_v1';
@@ -216,19 +227,23 @@ export default function App() {
     setQuizScores((prev) => ({ ...prev, [key]: { correct, total } }));
   }, []);
 
-  const handleSelectModel = useCallback((id: ModelId) => {
-    setModelId(id);
-    setSelectedPartId(null);
-    setIsolatedPartId(null);
-    setHiddenGroups([]);
-    setIsPlaying(false);
-    setSimActive(false);
-    setEncyclopediaOpen(false);
-    setViewMode('interactive3d');
-    setExplode(0.62);
-    setRoute('studio');
-    setMobileMenuOpen(false);
-  }, []);
+  const handleSelectModel = useCallback(
+    (id: ModelId) => {
+      const target = allModels.find((m) => m.id === id);
+      setModelId(id);
+      setSelectedPartId(null);
+      setIsolatedPartId(null);
+      setHiddenGroups([]);
+      setIsPlaying(false);
+      setSimActive(false);
+      setEncyclopediaOpen(false);
+      setViewMode(shouldDefaultToPhoto(target) ? 'poster2d' : 'interactive3d');
+      setExplode(0.62);
+      setRoute('studio');
+      setMobileMenuOpen(false);
+    },
+    [allModels]
+  );
 
   const handleSelectPartDeepLink = useCallback(
     (targetModelId: ModelId, partId: string, tab: PartTabId = 'overview') => {
@@ -535,6 +550,8 @@ export default function App() {
             isolatedPartId={isolatedPartId}
             hiddenGroups={hiddenGroups}
             simActive={simActive}
+            lang={lang}
+            onSwitchTo3D={() => setViewMode('interactive3d')}
             onSelectPart={handleSelectPart}
           />
 
@@ -591,31 +608,29 @@ export default function App() {
                 </button>
               )}
 
-              {model.posterUrl && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setViewMode((v) => (v === 'interactive3d' ? 'poster2d' : 'interactive3d'))
-                  }
-                  className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    viewMode === 'poster2d'
-                      ? 'border-[#1A52B8] bg-[#1A52B8] text-white dark:border-[#4C8BF5] dark:bg-[#4C8BF5] dark:text-[#0D192B]'
-                      : 'border-[#D8DFE8] bg-[#F2F4F7] text-[#141920] hover:border-[#1A52B8] dark:border-[#284266] dark:bg-[#0D192B] dark:text-[#E6EEF8]'
-                  }`}
-                >
-                  {viewMode === 'poster2d' ? (
-                    <>
-                      <Layers className="h-3.5 w-3.5" />
-                      <span>{isAr ? 'تفاعلي 3D' : '3D View'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <ImageIcon className="h-3.5 w-3.5" />
-                      <span>{isAr ? 'رسم فني' : 'Poster'}</span>
-                    </>
-                  )}
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() =>
+                  setViewMode((v) => (v === 'interactive3d' ? 'poster2d' : 'interactive3d'))
+                }
+                className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  viewMode === 'poster2d'
+                    ? 'border-[#1A52B8] bg-[#1A52B8] text-white dark:border-[#4C8BF5] dark:bg-[#4C8BF5] dark:text-[#0D192B]'
+                    : 'border-[#D8DFE8] bg-[#F2F4F7] text-[#141920] hover:border-[#1A52B8] dark:border-[#284266] dark:bg-[#0D192B] dark:text-[#E6EEF8]'
+                }`}
+              >
+                {viewMode === 'poster2d' ? (
+                  <>
+                    <Layers className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'تفاعلي 3D' : '3D View'}</span>
+                  </>
+                ) : (
+                  <>
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    <span>{isAr ? 'صورة حقيقية' : 'Real Photo'}</span>
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"
@@ -712,7 +727,7 @@ export default function App() {
             onSnapshot={() => viewportRef.current?.captureSnapshot()}
             collapsed={dockCollapsed}
             onToggleCollapse={() => setDockCollapsed((c) => !c)}
-            isPosterMode={viewMode === 'poster2d' && Boolean(model.posterUrl)}
+            isPosterMode={viewMode === 'poster2d'}
             isDark={isDark}
             lang={lang}
           />

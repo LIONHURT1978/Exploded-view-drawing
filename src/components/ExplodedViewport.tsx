@@ -6,6 +6,8 @@ import { loadExternalAssemblyById } from '@/src/scene/assetLoader';
 import { buildModelAssembly } from '@/src/scene/builders';
 import { BuiltAssembly, createBuildContext } from '@/src/scene/builders/helpers';
 import { createContactShadowTexture } from '@/src/scene/textures';
+import { getRealisticPreviewUrl } from '@/src/data/previewAssets';
+import type { Language } from '@/src/types/encyclopedia';
 import type {
   CameraPreset,
   ModelSpec,
@@ -34,6 +36,8 @@ interface ExplodedViewportProps {
   isolatedPartId: string | null;
   hiddenGroups?: string[];
   simActive?: boolean;
+  lang?: Language;
+  onSwitchTo3D?: () => void;
   onSelectPart: (partId: string | null) => void;
 }
 
@@ -184,6 +188,8 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       isolatedPartId,
       hiddenGroups = [],
       simActive = false,
+      lang = 'ar',
+      onSwitchTo3D,
       onSelectPart,
     },
     ref
@@ -828,8 +834,10 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       api.requestRender();
     }, [renderStyle, isDark, selectedPartId, isolatedPartId]);
 
-    // Compute leader line offset target for active/selected label clarity
-    const isPosterVisible = viewMode === 'poster2d' && Boolean(model.posterUrl);
+    // Resolve real exploded-view photo for every model (exact hero render or category reference)
+    const preview = getRealisticPreviewUrl(model);
+    const isAr = (lang ?? 'ar') === 'ar';
+    const isPosterVisible = viewMode === 'poster2d' && Boolean(preview.url);
 
     return (
       <div className="relative h-full w-full overflow-hidden select-none">
@@ -837,22 +845,35 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
         <div
           ref={mountRef}
           className={`h-full w-full ${isPosterVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
-          aria-label={`منصة عرض ثلاثي الأبعاد: ${model.nameAr}`}
+          aria-label={`${isAr ? 'منصة عرض ثلاثي الأبعاد:' : '3D Viewport:'} ${isAr ? model.nameAr : model.nameEn}`}
         />
 
         {/* WebGL Fallback */}
         {webglFailed && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#F2F4F7] dark:bg-[#0D192B] p-6 text-center">
-            {model.posterUrl ? (
-              <img
-                src={model.posterUrl}
-                alt={model.nameAr}
-                referrerPolicy="no-referrer"
-                className="max-h-[70vh] w-auto rounded-xl border border-[#D8DFE8] dark:border-[#284266] object-contain"
-              />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#F2F4F7] dark:bg-[#0D192B] p-6 text-center">
+            {preview.url ? (
+              <>
+                <img
+                  src={preview.url}
+                  alt={isAr ? model.nameAr : model.nameEn}
+                  referrerPolicy="no-referrer"
+                  className="max-h-[70vh] w-auto rounded-xl border border-[#D8DFE8] dark:border-[#284266] object-contain"
+                />
+                <p className="text-xs text-[#566170] dark:text-[#9BB0CA]">
+                  {preview.isExactPoster
+                    ? isAr
+                      ? 'صورة تفكيكية مطابقة للنموذج'
+                      : 'Exact model exploded photo'
+                    : isAr
+                      ? 'صورة تفكيكية مرجعية للفئة'
+                      : 'Category reference exploded photo'}
+                </p>
+              </>
             ) : (
               <p className="text-sm text-[#566170] dark:text-[#9BB0CA]">
-                تعذّر تشغيل العرض ثلاثي الأبعاد في هذا المتصفح.
+                {isAr
+                  ? 'تعذّر تشغيل العرض ثلاثي الأبعاد في هذا المتصفح.'
+                  : 'Unable to initialize 3D view in this browser.'}
               </p>
             )}
           </div>
@@ -864,21 +885,43 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
             <div className="flex items-center gap-3 rounded-xl border border-[#D8DFE8] bg-white px-5 py-3 shadow-sm dark:border-[#284266] dark:bg-[#14253D]">
               <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#1A52B8] border-t-transparent" />
               <span className="text-xs font-semibold text-[#141920] dark:text-[#E6EEF8]">
-                جاري تحميل النموذج ثلاثي الأبعاد...
+                {isAr ? 'جاري تحميل النموذج ثلاثي الأبعاد...' : 'Loading 3D model...'}
               </span>
             </div>
           </div>
         )}
 
-        {/* Poster Technical Drawing View (2D generated illustration) */}
+        {/* Real Exploded-View Photo Mode (available for all 1,009 models) */}
         {isPosterVisible && (
-          <div className="absolute inset-0 flex items-center justify-center bg-[#F2F4F7] dark:bg-[#0D192B] px-6 py-20">
-            <img
-              src={model.posterUrl}
-              alt={`رسم تفكيكي فني: ${model.nameAr}`}
-              referrerPolicy="no-referrer"
-              className="max-h-full max-w-full rounded-lg object-contain shadow-sm border border-[#D8DFE8] dark:border-[#284266]"
-            />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#F2F4F7] dark:bg-[#0D192B] px-6 pt-28 pb-24 sm:px-10 sm:pt-24">
+            <div className="relative flex min-h-0 max-h-full w-full max-w-5xl flex-1 items-center justify-center">
+              <img
+                src={preview.url}
+                alt={`${isAr ? 'صورة تفكيكية حقيقية:' : 'Real exploded photo:'} ${isAr ? model.nameAr : model.nameEn}`}
+                referrerPolicy="no-referrer"
+                className="max-h-full max-w-full rounded-xl object-contain shadow-sm border border-[#D8DFE8] bg-white dark:border-[#284266] dark:bg-[#111E33]"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 text-center">
+              <p className="text-xs font-medium text-[#566170] dark:text-[#9BB0CA]">
+                {preview.isExactPoster
+                  ? isAr
+                    ? 'صورة تفكيكية مطابقة للنموذج'
+                    : 'Exact model exploded photo'
+                  : isAr
+                    ? 'صورة تفكيكية مرجعية للفئة — يتوفر التفكيك التفاعلي 3D أيضاً'
+                    : 'Category reference exploded photo — interactive 3D explosion also available'}
+              </p>
+              {onSwitchTo3D && (
+                <button
+                  type="button"
+                  onClick={onSwitchTo3D}
+                  className="rounded-md border border-[#1A52B8] bg-[#1A52B8] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#154399] dark:border-[#4C8BF5] dark:bg-[#4C8BF5] dark:text-[#0D192B] dark:hover:bg-[#6BA0F8] whitespace-nowrap"
+                >
+                  {isAr ? 'تشغيل التفكيك التفاعلي 3D' : 'Launch Interactive 3D'}
+                </button>
+              )}
+            </div>
           </div>
         )}
 

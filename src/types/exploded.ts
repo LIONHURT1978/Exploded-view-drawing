@@ -13,6 +13,7 @@ export type ModelId = string;
 
 export type ArchetypeId =
   | 'vehicle_sedan'
+  | 'heavy_truck'
   | 'motorcycle'
   | 'heavy_machinery'
   | 'aircraft_prop'

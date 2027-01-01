@@ -10,6 +10,8 @@ import {
   makeGearGeometry,
   makeMaterial,
 } from './helpers';
+import { buildMotorcycleAssembly } from './motorcycle';
+import { buildTruckAssembly } from './truck';
 
 export function buildParametricAssembly(
   ctx: BuildContext,
@@ -32,6 +34,13 @@ export function buildParametricAssembly(
     opacity: 0.52,
     depthWrite: false,
   });
+
+  if (archetype === 'heavy_truck') {
+    return buildTruckAssembly(ctx, cfg);
+  }
+  if (archetype === 'motorcycle') {
+    return buildMotorcycleAssembly(ctx, cfg);
+  }
 
   if (archetype === 'vehicle_sedan') {
     const ch = createPartNode('chassis', [0, 0.38, 0], [0, -0.55, 0], [0.5, 0, 0]);
@@ -95,48 +104,6 @@ export function buildParametricAssembly(
     addMesh(ctx, lt, new THREE.BoxGeometry(1.4 * scaleX, 0.2, 0.14), accent, [0, 0, 0]);
     addMesh(ctx, lt, new THREE.BoxGeometry(1.52 * scaleX, 0.12, 0.12), glass, [0, 0.14, 0.04]);
     parts.push(lt);
-  } else if (archetype === 'motorcycle') {
-    const fr = createPartNode('frame', [0, 0.85, 0], [0, 0.35, 0], [0, 0.35, 0]);
-    addMesh(ctx, fr, new THREE.BoxGeometry(0.24, 0.65, 1.85 * scaleZ), secondary, [0, 0, 0]);
-    parts.push(fr);
-
-    const eng = createPartNode('engine', [0, 0.62, 0.1], [0, -0.55, 0], [0.45, 0, 0]);
-    addMesh(ctx, eng, new THREE.BoxGeometry(0.46, 0.48, 0.65), steel);
-    addMesh(ctx, eng, new THREE.CylinderGeometry(0.18, 0.18, 0.48, 12), accent, [0, 0.18, 0.1], [0, 0, Math.PI / 2]);
-    parts.push(eng);
-
-    const tank = createPartNode('tank', [0, 1.25, 0.25], [0, 1.35, 0.1], [0, 0.35, 0]);
-    addMesh(ctx, tank, new THREE.BoxGeometry(0.48, 0.38, 0.92), primary);
-    parts.push(tank);
-
-    const seat = createPartNode('seat', [0, 1.15, -0.62], [0, 1.55, -0.55], [-0.4, 0.2, 0]);
-    addMesh(ctx, seat, new THREE.BoxGeometry(0.38, 0.18, 0.88), rubber);
-    parts.push(seat);
-
-    const fork = createPartNode('fork_front', [0, 1.05, 0.95], [0, 0.85, 1.15], [0.35, 0.3, 0]);
-    addMesh(ctx, fork, new THREE.BoxGeometry(0.92, 0.08, 0.1), steel, [0, 0.42, -0.1]);
-    [-0.18, 0.18].forEach((fx) => {
-      addMesh(ctx, fork, new THREE.CylinderGeometry(0.04, 0.04, 1.1, 10), steel, [fx, -0.1, 0.18], [-0.36, 0, 0]);
-    });
-    parts.push(fork);
-
-    const wf = createPartNode('wheel_front', [0, 0.48, 1.25 * scaleZ], [0, -0.3, 1.25], [0.5, 0, 0]);
-    const wg1 = new THREE.TorusGeometry(0.42, 0.11, 12, 24);
-    wg1.rotateY(Math.PI / 2);
-    addMesh(ctx, wf, wg1, rubber);
-    parts.push(wf);
-
-    const wr = createPartNode('wheel_rear', [0, 0.48, -1.15 * scaleZ], [0, -0.3, -1.25], [-0.5, 0, 0]);
-    const wg2 = new THREE.TorusGeometry(0.42, 0.14, 12, 24);
-    wg2.rotateY(Math.PI / 2);
-    addMesh(ctx, wr, wg2, rubber);
-    parts.push(wr);
-
-    const ex = createPartNode('exhaust', [0.34, 0.52, -0.45], [0.95, -0.25, -0.35], [0.3, 0, 0]);
-    const eg = new THREE.CylinderGeometry(0.07, 0.08, 1.45, 12);
-    eg.rotateX(Math.PI / 2);
-    addMesh(ctx, ex, eg, accent);
-    parts.push(ex);
   } else if (archetype === 'heavy_machinery' || archetype === 'robotics_mechatronic') {
     const base = createPartNode(archetype === 'heavy_machinery' ? 'base_track' : 'pedestal', [0, 0.35, 0], [0, -0.65, 0], [0.6, 0, 0]);
     addMesh(ctx, base, new THREE.BoxGeometry(1.85 * scaleX, 0.45, 2.6 * scaleZ), secondary);

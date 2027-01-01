@@ -35,6 +35,7 @@ const ARCHETYPE_POOLS: Record<ArchetypeId, string[]> = {
     ASSETS.carExhaust,
     ASSETS.carInterior,
   ],
+  heavy_truck: [ASSETS.evVan, ASSETS.carChassis, ASSETS.carSuspension, ASSETS.carEngine],
   motorcycle: [ASSETS.motorcycle],
   heavy_machinery: [ASSETS.robotArm, ASSETS.carGearbox, ASSETS.evVan, ASSETS.carEngine],
   aircraft_prop: [ASSETS.airplane, ASSETS.jetEngine],
