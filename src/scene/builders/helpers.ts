@@ -17,6 +17,7 @@ export interface BuiltAssembly {
   parts: ExplodedPartNode[];
   guidesGroup: THREE.Group;
   disposables: { dispose: () => void }[];
+  animate?: (dt: number, elapsed: number, simActive: boolean) => void;
   dispose: () => void;
 }
 
@@ -171,9 +172,101 @@ export function makeGearGeometry(
   return geo;
 }
 
+export function makeTubePath(
+  points: [number, number, number][],
+  radius: number,
+  tubularSegments = 28,
+  radialSegments = 10
+): THREE.TubeGeometry {
+  const curve = new THREE.CatmullRomCurve3(
+    points.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
+  );
+  return new THREE.TubeGeometry(curve, tubularSegments, radius, radialSegments, false);
+}
+
+export function makeHelicalSpring(
+  radius: number,
+  height: number,
+  turns: number,
+  wireRadius: number,
+  segments = 96
+): THREE.TubeGeometry {
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const angle = t * Math.PI * 2 * turns;
+    pts.push(
+      new THREE.Vector3(
+        Math.cos(angle) * radius,
+        (t - 0.5) * height,
+        Math.sin(angle) * radius
+      )
+    );
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  return new THREE.TubeGeometry(curve, segments, wireRadius, 8, false);
+}
+
+export function makeLatheTire(
+  outerR: number,
+  innerR: number,
+  width: number
+): THREE.LatheGeometry {
+  const hw = width * 0.5;
+  const sh = outerR - 0.032;
+  const bead = innerR + 0.015;
+  const pts: THREE.Vector2[] = [
+    new THREE.Vector2(innerR, -hw * 0.86),
+    new THREE.Vector2(bead, -hw * 0.94),
+    new THREE.Vector2(sh, -hw),
+    new THREE.Vector2(outerR, -hw * 0.84),
+    new THREE.Vector2(outerR, -hw * 0.25),
+    new THREE.Vector2(outerR - 0.012, -hw * 0.19),
+    new THREE.Vector2(outerR, -hw * 0.13),
+    new THREE.Vector2(outerR, hw * 0.13),
+    new THREE.Vector2(outerR - 0.012, hw * 0.19),
+    new THREE.Vector2(outerR, hw * 0.25),
+    new THREE.Vector2(outerR, hw * 0.84),
+    new THREE.Vector2(sh, hw),
+    new THREE.Vector2(bead, hw * 0.94),
+    new THREE.Vector2(innerR, hw * 0.86),
+    new THREE.Vector2(innerR, -hw * 0.86),
+  ];
+  const geo = new THREE.LatheGeometry(pts, 40);
+  geo.rotateZ(Math.PI / 2);
+  return geo;
+}
+
+export function addHexBolts(
+  ctx: BuildContext,
+  part: ExplodedPartNode,
+  positions: [number, number, number][],
+  material: THREE.Material,
+  radius = 0.014,
+  height = 0.018,
+  rot: [number, number, number] = [0, 0, 0]
+): void {
+  if (positions.length === 0) return;
+  const geo = new THREE.CylinderGeometry(radius, radius, height, 6);
+  ctx.registerDisposable(geo);
+  const inst = new THREE.InstancedMesh(geo, material, positions.length);
+  const mat4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2]));
+  const scale = new THREE.Vector3(1, 1, 1);
+  positions.forEach((p, i) => {
+    mat4.compose(new THREE.Vector3(p[0], p[1], p[2]), q, scale);
+    inst.setMatrixAt(i, mat4);
+  });
+  inst.instanceMatrix.needsUpdate = true;
+  inst.userData.partId = part.id;
+  inst.layers.enable(1);
+  part.group.add(inst);
+}
+
 export function finalizeAssembly(
   ctx: BuildContext,
-  parts: ExplodedPartNode[]
+  parts: ExplodedPartNode[],
+  animate?: (dt: number, elapsed: number, simActive: boolean) => void
 ): BuiltAssembly {
   const root = new THREE.Group();
   const guidesGroup = new THREE.Group();
@@ -213,6 +306,7 @@ export function finalizeAssembly(
     parts,
     guidesGroup,
     disposables,
+    animate,
     dispose: () => {
       const set = new Set(disposables);
       set.forEach((d) => {

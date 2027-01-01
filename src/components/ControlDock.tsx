@@ -2,12 +2,14 @@ import {
   Camera,
   ChevronDown,
   ChevronUp,
+  Cog,
   GitCommitHorizontal,
   Hash,
   Pause,
   Play,
   RotateCcw,
 } from 'lucide-react';
+import type { Language } from '@/src/types/encyclopedia';
 import type { CameraPreset, RenderStyle } from '@/src/types/exploded';
 
 interface ControlDockProps {
@@ -15,6 +17,9 @@ interface ControlDockProps {
   onExplodeChange: (v: number) => void;
   isPlaying: boolean;
   onTogglePlay: () => void;
+  supportsSim?: boolean;
+  simActive?: boolean;
+  onToggleSim?: () => void;
   renderStyle: RenderStyle;
   onRenderStyleChange: (s: RenderStyle) => void;
   showGuides: boolean;
@@ -28,20 +33,21 @@ interface ControlDockProps {
   onToggleCollapse: () => void;
   isPosterMode: boolean;
   isDark: boolean;
+  lang: Language;
 }
 
-const STYLE_OPTIONS: { id: RenderStyle; label: string }[] = [
-  { id: 'technical', label: 'رسم هندسي' },
-  { id: 'studio', label: 'واقعي' },
-  { id: 'blueprint', label: 'زرقاني' },
-  { id: 'xray', label: 'أشعة سينية' },
+const STYLE_OPTIONS: { id: RenderStyle; ar: string; en: string }[] = [
+  { id: 'technical', ar: 'رسم هندسي', en: 'Technical' },
+  { id: 'studio', ar: 'واقعي', en: 'Studio PBR' },
+  { id: 'blueprint', ar: 'زرقاني', en: 'Blueprint' },
+  { id: 'xray', ar: 'أشعة سينية', en: 'X-Ray' },
 ];
 
-const CAMERA_OPTIONS: { id: CameraPreset; label: string }[] = [
-  { id: 'iso', label: 'منظور' },
-  { id: 'front', label: 'أمامي' },
-  { id: 'side', label: 'جانبي' },
-  { id: 'top', label: 'علوي' },
+const CAMERA_OPTIONS: { id: CameraPreset; ar: string; en: string }[] = [
+  { id: 'iso', ar: 'منظور', en: 'Iso' },
+  { id: 'front', ar: 'أمامي', en: 'Front' },
+  { id: 'side', ar: 'جانبي', en: 'Side' },
+  { id: 'top', ar: 'علوي', en: 'Top' },
 ];
 
 export function ControlDock({
@@ -49,6 +55,9 @@ export function ControlDock({
   onExplodeChange,
   isPlaying,
   onTogglePlay,
+  supportsSim = false,
+  simActive = false,
+  onToggleSim,
   renderStyle,
   onRenderStyleChange,
   showGuides,
@@ -62,14 +71,17 @@ export function ControlDock({
   onToggleCollapse,
   isPosterMode,
   isDark,
+  lang,
 }: ControlDockProps) {
+  const isAr = lang === 'ar';
   const pct = Math.round(explode * 100);
+  const gradDir = isAr ? 'to left' : 'to right';
 
   if (isPosterMode) return null;
 
   return (
     <div
-      className={`pointer-events-none fixed bottom-4 left-1/2 z-30 flex w-[min(940px,95vw)] -translate-x-1/2 flex-col items-center transition-transform duration-200 ${
+      className={`pointer-events-none fixed bottom-4 left-1/2 z-30 flex w-[min(1040px,96vw)] -translate-x-1/2 flex-col items-center transition-transform duration-200 ${
         collapsed ? 'translate-y-[calc(100%-34px)]' : 'translate-y-0'
       }`}
     >
@@ -81,17 +93,21 @@ export function ControlDock({
         className="pointer-events-auto mb-1.5 flex items-center gap-1.5 rounded-t-lg border border-b-0 border-[#D8DFE8] bg-white px-3.5 py-1 text-xs font-medium text-[#566170] shadow-xs transition-colors hover:text-[#141920] dark:border-[#284266] dark:bg-[#14253D] dark:text-[#9BB0CA] dark:hover:text-[#E6EEF8] whitespace-nowrap shrink-0"
       >
         {collapsed ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-        <span>{collapsed ? 'إظهار أدوات التحكم' : 'إخفاء الأدوات'}</span>
+        <span>
+          {collapsed
+            ? isAr ? 'إظهار أدوات التحكم' : 'Show Controls'
+            : isAr ? 'إخفاء الأدوات' : 'Hide Controls'}
+        </span>
       </button>
 
-      {/* Main Dock Surface (no backdrop-blur over WebGL) */}
-      <div className="pointer-events-auto flex w-full flex-col gap-3 rounded-xl border border-[#D8DFE8] bg-white/97 p-3 shadow-md dark:border-[#284266] dark:bg-[#14253D]/97 md:flex-row md:items-center md:justify-between md:gap-4 md:px-4 md:py-2.5">
-        {/* Explode slider + Play */}
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+      {/* Main Dock Surface */}
+      <div className="pointer-events-auto flex w-full flex-col gap-3 rounded-xl border border-[#D8DFE8] bg-white/97 p-3 shadow-md dark:border-[#284266] dark:bg-[#14253D]/97 md:flex-row md:items-center md:justify-between md:gap-3 md:px-4 md:py-2.5">
+        {/* Explode slider + Play + Live Mechanism Sim */}
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <button
             type="button"
             onClick={onTogglePlay}
-            title={isPlaying ? 'إيقاف الحركة التلقائية' : 'تشغيل التفكيك التلقائي'}
+            title={isAr ? (isPlaying ? 'إيقاف التفكيك التلقائي' : 'تشغيل التفكيك التلقائي') : 'Toggle auto-explode'}
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${
               isPlaying
                 ? 'border-[#1A52B8] bg-[#1A52B8] text-white dark:border-[#4C8BF5] dark:bg-[#4C8BF5]'
@@ -101,10 +117,28 @@ export function ControlDock({
             {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
           </button>
 
+          {supportsSim && onToggleSim && (
+            <button
+              type="button"
+              onClick={onToggleSim}
+              title={isAr ? 'تشغيل/إيقاف حركة الأجزاء الداخلية (مكابس، تروس، مراوح، عجلات)' : 'Toggle live internal mechanism motion'}
+              className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                simActive
+                  ? 'border-[#C94A29] bg-[#C94A29] text-white'
+                  : 'border-[#D8DFE8] bg-[#F2F4F7] text-[#141920] hover:border-[#C94A29] dark:border-[#284266] dark:bg-[#0D192B] dark:text-[#E6EEF8]'
+              }`}
+            >
+              <Cog className={`h-3.5 w-3.5 ${simActive ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">
+                {isAr ? (simActive ? 'إيقاف الحركة' : 'تشغيل الآلية') : simActive ? 'Stop Sim' : 'Run Sim'}
+              </span>
+            </button>
+          )}
+
           <div className="flex flex-1 flex-col gap-1">
             <div className="flex items-center justify-between text-xs">
               <label htmlFor="explode-range" className="font-medium text-[#141920] dark:text-[#E6EEF8] whitespace-nowrap">
-                نسبة التفكيك
+                {isAr ? 'نسبة التفكيك' : 'Explode'}
               </label>
               <span className="font-mono font-semibold text-[#1A52B8] tabular-nums dark:text-[#6CB0FF]" dir="ltr">
                 {pct}%
@@ -120,8 +154,8 @@ export function ControlDock({
               className="draft-slider w-full bg-[#D8DFE8] dark:bg-[#284266]"
               style={{
                 background: isDark
-                  ? `linear-gradient(to left, #4C8BF5 ${pct}%, #284266 ${pct}%)`
-                  : `linear-gradient(to left, #1A52B8 ${pct}%, #D8DFE8 ${pct}%)`,
+                  ? `linear-gradient(${gradDir}, #4C8BF5 ${pct}%, #284266 ${pct}%)`
+                  : `linear-gradient(${gradDir}, #1A52B8 ${pct}%, #D8DFE8 ${pct}%)`,
               }}
             />
           </div>
@@ -142,7 +176,7 @@ export function ControlDock({
                   : 'text-[#566170] hover:text-[#141920] dark:text-[#9BB0CA] dark:hover:text-[#E6EEF8]'
               }`}
             >
-              {opt.label}
+              {isAr ? opt.ar : opt.en}
             </button>
           ))}
         </div>
@@ -159,7 +193,7 @@ export function ControlDock({
                 onClick={() => onCameraPreset(cam.id)}
                 className="rounded-md px-2 py-1.5 text-xs font-medium text-[#566170] transition-colors hover:bg-[#F2F4F7] hover:text-[#141920] dark:text-[#9BB0CA] dark:hover:bg-[#0D192B] dark:hover:text-[#E6EEF8] whitespace-nowrap shrink-0"
               >
-                {cam.label}
+                {isAr ? cam.ar : cam.en}
               </button>
             ))}
           </div>
@@ -168,7 +202,7 @@ export function ControlDock({
             <button
               type="button"
               onClick={onToggleGuides}
-              title="إظهار أو إخفاء محاور التفكيك"
+              title={isAr ? 'إظهار أو إخفاء محاور التفكيك' : 'Toggle explosion guides'}
               className={`flex h-8 w-8 items-center justify-center rounded-md border transition-colors ${
                 showGuides
                   ? 'border-[#1A52B8]/50 bg-[#1A52B8]/10 text-[#1A52B8] dark:border-[#5CA0F5]/60 dark:text-[#6CB0FF]'
@@ -180,7 +214,7 @@ export function ControlDock({
             <button
               type="button"
               onClick={onToggleCallouts}
-              title="إظهار أو إخفاء أرقام الأجزاء"
+              title={isAr ? 'إظهار أو إخفاء أرقام الأجزاء' : 'Toggle part callout numbers'}
               className={`flex h-8 w-8 items-center justify-center rounded-md border transition-colors ${
                 showCallouts
                   ? 'border-[#1A52B8]/50 bg-[#1A52B8]/10 text-[#1A52B8] dark:border-[#5CA0F5]/60 dark:text-[#6CB0FF]'
@@ -192,7 +226,7 @@ export function ControlDock({
             <button
               type="button"
               onClick={onResetCamera}
-              title="إعادة ضبط الكاميرا (R)"
+              title={isAr ? 'إعادة ضبط الكاميرا (R)' : 'Reset camera (R)'}
               className="flex h-8 w-8 items-center justify-center rounded-md text-[#566170] transition-colors hover:bg-[#F2F4F7] hover:text-[#141920] dark:text-[#9BB0CA] dark:hover:bg-[#0D192B] dark:hover:text-[#E6EEF8]"
             >
               <RotateCcw className="h-4 w-4" />
@@ -200,7 +234,7 @@ export function ControlDock({
             <button
               type="button"
               onClick={onSnapshot}
-              title="حفظ صورة PNG للرسم"
+              title={isAr ? 'حفظ صورة PNG للرسم' : 'Save PNG snapshot'}
               className="flex h-8 w-8 items-center justify-center rounded-md text-[#566170] transition-colors hover:bg-[#F2F4F7] hover:text-[#141920] dark:text-[#9BB0CA] dark:hover:bg-[#0D192B] dark:hover:text-[#E6EEF8]"
             >
               <Camera className="h-4 w-4" />

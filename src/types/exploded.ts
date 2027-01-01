@@ -74,6 +74,13 @@ export interface PartSpec {
   groupAr: string;
   descriptionAr: string;
   explodeOrder: number;
+  photoUrl?: string;
+}
+
+export interface GalleryPhoto {
+  url: string;
+  captionAr: string;
+  captionEn: string;
 }
 
 export interface ModelSpec {
@@ -88,6 +95,10 @@ export interface ModelSpec {
   summaryAr: string;
   posterUrl?: string;
   isHero?: boolean;
+  supportsSim?: boolean;
+  externalAssetId?: string;
+  externalAssetFormat?: 'glb' | 'gltf' | 'obj' | 'fbx';
+  galleryPhotos?: GalleryPhoto[];
   parametric?: ParametricConfig;
   defaultCameraPos: [number, number, number];
   defaultTarget: [number, number, number];

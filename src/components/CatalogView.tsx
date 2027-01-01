@@ -1,10 +1,14 @@
-import { ArrowLeft, Bookmark, Search, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, Search, Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { CATEGORIES, MODEL_CATALOG } from '@/src/data/catalog';
-import type { CategoryId, ModelId } from '@/src/types/exploded';
+import { CATEGORIES } from '@/src/data/catalog';
+import type { Language } from '@/src/types/encyclopedia';
+import type { CategoryId, ModelId, ModelSpec } from '@/src/types/exploded';
 import { BlueprintSvgIcon } from './BlueprintSvgIcon';
 
 interface CatalogViewProps {
+  models: ModelSpec[];
+  lang: Language;
+  initialCategory?: CategoryId;
   activeModelId: ModelId;
   favorites: ModelId[];
   onToggleFavorite: (id: ModelId) => void;
@@ -15,15 +19,24 @@ interface CatalogViewProps {
 const PAGE_SIZE = 36;
 
 export function CatalogView({
+  models,
+  lang,
+  initialCategory = 'all',
   activeModelId,
   favorites,
   onToggleFavorite,
   onSelectModel,
   onPickRandom,
 }: CatalogViewProps) {
-  const [category, setCategory] = useState<CategoryId>('all');
+  const [category, setCategory] = useState<CategoryId>(initialCategory);
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const isAr = lang === 'ar';
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
+
+  useEffect(() => {
+    setCategory(initialCategory);
+  }, [initialCategory]);
 
   // Reset pagination when filter or search changes
   useEffect(() => {
@@ -32,7 +45,7 @@ export function CatalogView({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return MODEL_CATALOG.filter((item) => {
+    return models.filter((item) => {
       if (category === 'favorites' && !favorites.includes(item.id)) return false;
       if (category !== 'all' && category !== 'favorites' && item.category !== category) {
         return false;
@@ -46,7 +59,7 @@ export function CatalogView({
         item.summaryAr.toLowerCase().includes(q)
       );
     });
-  }, [category, favorites, query]);
+  }, [models, category, favorites, query]);
 
   const visibleItems = useMemo(
     () => filtered.slice(0, visibleCount),
@@ -61,29 +74,33 @@ export function CatalogView({
       <div className="flex flex-col gap-6 border-b border-[#D8DFE8] pb-8 dark:border-[#284266] md:flex-row md:items-end md:justify-between">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#1A52B8] tabular-nums dark:text-[#6CB0FF]">
-            موسوعة هندسية تفاعلية · {MODEL_CATALOG.length.toLocaleString('en-US')} مجسم ثلاثي الأبعاد
+            {isAr
+              ? `موسوعة هندسية تفاعلية · ${models.length.toLocaleString('en-US')} مجسم ثلاثي الأبعاد`
+              : `Interactive Engineering Atlas · ${models.length.toLocaleString('en-US')} 3D Assemblies`}
           </p>
           <h1
             className="mt-2 text-3xl font-bold tracking-tight text-[#141920] dark:text-[#E6EEF8] sm:text-4xl"
             style={{ textWrap: 'balance' }}
           >
-            أطلس الرسومات التفكيكية لمختلف الآلات والأجهزة
+            {isAr ? 'أطلس الرسومات التفكيكية لمختلف الآلات والأجهزة' : 'Exploded-View Atlas Across All Engineering Domains'}
           </h1>
           <p className="mt-3 text-sm leading-relaxed text-[#566170] dark:text-[#9BB0CA]">
-            تصفح أكثر من ألف مجسم هندسي مصنّف بين المركبات، الطيران والفضاء، السفن والقطارات، الإلكترونيات، الأجهزة المنزلية، المحركات، الروبوتات، البصريات، الطب، الموسيقى، العمارة، والهندسة الدفاعية.
+            {isAr
+              ? 'تصفح أكثر من ألف مجسم هندسي مصنّف بين المركبات، الطيران والفضاء، السفن والقطارات، الإلكترونيات، الأجهزة المنزلية، المحركات، الروبوتات، البصريات، الطب، الموسيقى، العمارة، والهندسة الدفاعية.'
+              : 'Explore over 1,000 indexed assemblies spanning automotive, aviation, rail & marine, electronics, appliances, engines, robotics, optics, medical, architecture, and defense.'}
           </p>
         </div>
 
         {/* Instant Search + Random Discover */}
         <div className="flex w-full items-center gap-2 md:w-auto">
           <div className="relative flex-1 md:w-72">
-            <Search className="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[#566170] dark:text-[#9BB0CA]" />
+            <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-[#566170] dark:text-[#9BB0CA]" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ابحث ضمن 1,009 مجسم..."
-              className="w-full rounded-lg border border-[#D8DFE8] bg-white py-2.5 pr-9 pl-3 text-sm text-[#141920] placeholder-[#566170] focus:border-[#1A52B8] focus:outline-none dark:border-[#284266] dark:bg-[#14253D] dark:text-[#E6EEF8] dark:placeholder-[#7F98B6]"
+              placeholder={isAr ? `ابحث ضمن ${models.length.toLocaleString('en-US')} مجسم...` : `Search ${models.length.toLocaleString('en-US')} models...`}
+              className="w-full rounded-lg border border-[#D8DFE8] bg-white py-2.5 ps-9 pe-3 text-sm text-[#141920] placeholder-[#566170] focus:border-[#1A52B8] focus:outline-none dark:border-[#284266] dark:bg-[#14253D] dark:text-[#E6EEF8] dark:placeholder-[#7F98B6]"
             />
           </div>
           <button
@@ -239,8 +256,8 @@ export function CatalogView({
                         onClick={() => onSelectModel(item.id)}
                         className="flex items-center gap-1.5 text-xs font-semibold text-[#1A52B8] transition-colors hover:text-[#0F3985] dark:text-[#6CB0FF] dark:hover:text-[#9BD2FF] whitespace-nowrap"
                       >
-                        <span>{isCurrent ? 'استعراض الآن' : 'فتح الرسم التفكيكي'}</span>
-                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>{isCurrent ? (isAr ? 'استعراض الآن' : 'Open Now') : isAr ? 'فتح الرسم التفكيكي' : 'Open Exploded View'}</span>
+                        <ArrowIcon className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>

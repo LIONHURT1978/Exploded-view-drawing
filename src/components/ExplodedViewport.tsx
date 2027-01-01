@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadExternalAssemblyById } from '@/src/scene/assetLoader';
 import { buildModelAssembly } from '@/src/scene/builders';
 import { BuiltAssembly, createBuildContext } from '@/src/scene/builders/helpers';
 import { createContactShadowTexture } from '@/src/scene/textures';
@@ -31,6 +32,8 @@ interface ExplodedViewportProps {
   viewMode: StudioViewMode;
   selectedPartId: string | null;
   isolatedPartId: string | null;
+  hiddenGroups?: string[];
+  simActive?: boolean;
   onSelectPart: (partId: string | null) => void;
 }
 
@@ -179,12 +182,15 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       viewMode,
       selectedPartId,
       isolatedPartId,
+      hiddenGroups = [],
+      simActive = false,
       onSelectPart,
     },
     ref
   ) {
     const mountRef = useRef<HTMLDivElement | null>(null);
     const [webglFailed, setWebglFailed] = useState(false);
+    const [loadingAsset, setLoadingAsset] = useState(false);
     const [callouts, setCallouts] = useState<ProjectedCallout[]>([]);
     const [hoveredPartName, setHoveredPartName] = useState<string | null>(null);
 
@@ -200,6 +206,8 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       viewMode,
       selectedPartId,
       isolatedPartId,
+      hiddenGroups,
+      simActive,
       onSelectPart,
       onAutoExplodeChange,
     });
@@ -214,6 +222,8 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       viewMode,
       selectedPartId,
       isolatedPartId,
+      hiddenGroups,
+      simActive,
       onSelectPart,
       onAutoExplodeChange,
     };
@@ -431,6 +441,7 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
         api.assembly.parts.forEach((part) => {
           const spec = st.model.parts.find((p) => p.id === part.id);
           if (!spec) return;
+          if (!part.group.visible) return;
           if (st.isolatedPartId && st.isolatedPartId !== part.id) return;
 
           _vecA.copy(part.group.position);
@@ -514,8 +525,20 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
           }
 
           if (api.assembly) {
+            // Apply group visibility per subsystem
+            const hidden = st.hiddenGroups;
+            api.assembly.parts.forEach((part) => {
+              const spec = st.model.parts.find((p) => p.id === part.id);
+              const isHidden = Boolean(spec && hidden.includes(spec.groupAr));
+              part.group.visible = !isHidden;
+              if (part.guideLine) part.guideLine.visible = !isHidden && st.showGuides && api.currentExplode > 0.02;
+            });
             updateExplodePositions(api.assembly, api.currentExplode, st.model.explodeSpread);
             api.assembly.guidesGroup.visible = st.showGuides && api.currentExplode > 0.02;
+            if (st.simActive && api.assembly.animate) {
+              api.assembly.animate(dt, now / 1000, true);
+              needsMore = true;
+            }
           }
 
           // Smooth camera preset transition
@@ -594,27 +617,52 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
           api.assembly.dispose();
           api.assembly = null;
         }
-        const ctx = createBuildContext(isSoftwareGl, maxAniso);
-        const built = buildModelAssembly(m, ctx);
-        scene.add(built.root);
-        api.assembly = built;
         api.modelIdLoaded = m.id;
         api.hoveredId = null;
         api.cameraTransitioning = false;
         api.currentExplode = stateRef.current.explode;
 
-        camera.position.set(...m.defaultCameraPos);
-        controls.target.set(...m.defaultTarget);
-        controls.update();
+        const attachBuilt = (built: BuiltAssembly) => {
+          if (api.modelIdLoaded !== m.id) {
+            built.dispose();
+            return;
+          }
+          scene.add(built.root);
+          api.assembly = built;
+          camera.position.set(...m.defaultCameraPos);
+          controls.target.set(...m.defaultTarget);
+          controls.update();
+          updateExplodePositions(built, api.currentExplode, m.explodeSpread);
+          updateTheme();
+          updateStyle();
+          if (!isSoftwareGl) {
+            renderer.compile(scene, camera);
+          }
+          projectCallouts(true);
+          requestRender();
+        };
 
-        updateExplodePositions(built, api.currentExplode, m.explodeSpread);
-        updateTheme();
-        updateStyle();
-        if (!isSoftwareGl) {
-          renderer.compile(scene, camera);
+        const ctx = createBuildContext(isSoftwareGl, maxAniso);
+        if (m.externalAssetId && m.externalAssetFormat) {
+          setLoadingAsset(true);
+          loadExternalAssemblyById(m.externalAssetId, m.externalAssetFormat, ctx)
+            .then((ext) => {
+              setLoadingAsset(false);
+              if (ext) {
+                attachBuilt(ext);
+              } else {
+                attachBuilt(buildModelAssembly(m, ctx));
+              }
+            })
+            .catch(() => {
+              setLoadingAsset(false);
+              attachBuilt(buildModelAssembly(m, ctx));
+            });
+          return;
         }
-        projectCallouts(true);
-        requestRender();
+
+        setLoadingAsset(false);
+        attachBuilt(buildModelAssembly(m, ctx));
       };
 
       sceneApiRef.current = {
@@ -659,8 +707,11 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
         raycaster.setFromCamera(pointer, camera);
         const hits = raycaster.intersectObjects(api.assembly.root.children, true);
         for (const hit of hits) {
+          if (!hit.object.visible) continue;
           const pid = hit.object.userData?.partId as string | undefined;
           if (!pid) continue;
+          const spec = stateRef.current.model.parts.find((p) => p.id === pid);
+          if (spec && stateRef.current.hiddenGroups.includes(spec.groupAr)) continue;
           if (stateRef.current.isolatedPartId && stateRef.current.isolatedPartId !== pid) continue;
           return pid;
         }
@@ -761,12 +812,12 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
       api.loadModel(model);
     }, [model]);
 
-    // Sync explode/play/guides
+    // Sync explode/play/guides/simulation/groups
     useEffect(() => {
       const api = sceneApiRef.current;
       if (!api) return;
       api.requestRender();
-    }, [explode, isPlaying, showGuides, showCallouts, viewMode]);
+    }, [explode, isPlaying, showGuides, showCallouts, viewMode, simActive, hiddenGroups]);
 
     // Sync visual style & theme & selection
     useEffect(() => {
@@ -804,6 +855,18 @@ export const ExplodedViewport = forwardRef<ExplodedViewportHandle, ExplodedViewp
                 تعذّر تشغيل العرض ثلاثي الأبعاد في هذا المتصفح.
               </p>
             )}
+          </div>
+        )}
+
+        {/* Loading Indicator for Lazy-Loaded External GLB/GLTF/OBJ/FBX CAD Models */}
+        {loadingAsset && (
+          <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-[#F2F4F7]/80 dark:bg-[#0D192B]/80">
+            <div className="flex items-center gap-3 rounded-xl border border-[#D8DFE8] bg-white px-5 py-3 shadow-sm dark:border-[#284266] dark:bg-[#14253D]">
+              <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#1A52B8] border-t-transparent" />
+              <span className="text-xs font-semibold text-[#141920] dark:text-[#E6EEF8]">
+                جاري تحميل النموذج ثلاثي الأبعاد...
+              </span>
+            </div>
           </div>
         )}
 
