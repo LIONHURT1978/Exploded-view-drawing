@@ -13,6 +13,7 @@ import {
   Gauge,
   GraduationCap,
   Layers,
+  Maximize2,
   Play,
   ShieldAlert,
   Wrench,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { getPartEncyclopedia } from '@/src/data/partKnowledge';
+import { getRealisticPreviewUrl } from '@/src/data/previewAssets';
 import type {
   CustomPartInput,
   Language,
@@ -238,7 +240,9 @@ export function PartEncyclopediaModal({
   const [activeTab, setActiveTab] = useState<PartTabId>(initialTab);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
-  const [mediaMode, setMediaMode] = useState<'photo' | 'schematic'>(part?.photoUrl ? 'photo' : 'schematic');
+  const [mediaMode, setMediaMode] = useState<'photo' | 'schematic'>('photo');
+  const [selectedGalleryUrl, setSelectedGalleryUrl] = useState<string | null>(null);
+  const [zoomedPhoto, setZoomedPhoto] = useState<{ url: string; caption: string } | null>(null);
 
   const isAr = lang === 'ar';
 
@@ -247,18 +251,26 @@ export function PartEncyclopediaModal({
       setActiveTab(initialTab);
       setAnswers({});
       setQuizSubmitted(false);
-      setMediaMode(part?.photoUrl ? 'photo' : 'schematic');
+      setMediaMode('photo');
+      setSelectedGalleryUrl(null);
+      setZoomedPhoto(null);
     }
   }, [open, part?.id, part?.photoUrl, initialTab]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        if (zoomedPhoto) {
+          setZoomedPhoto(null);
+        } else {
+          onClose();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, zoomedPhoto]);
 
   const entry = useMemo(() => {
     if (!part) return null;
@@ -270,6 +282,10 @@ export function PartEncyclopediaModal({
   const partKey = `${model.id}:${part.id}`;
   const principle = PRINCIPLE_LABELS[entry.principleTag];
   const simInfo = entry.simulationId ? SIM_LABELS[entry.simulationId] : null;
+  const activePhotoUrl = selectedGalleryUrl ?? part.photoUrl ?? getRealisticPreviewUrl(model).url;
+  const activePhotoCaption =
+    model.galleryPhotos?.find((g) => g.url === activePhotoUrl)?.[isAr ? 'captionAr' : 'captionEn'] ??
+    (isAr ? entry.nameAr : entry.nameEn);
 
   const correctCount = entry.quiz.reduce(
     (acc, q) => acc + (answers[q.id] === q.correctIndex ? 1 : 0),
@@ -384,41 +400,58 @@ export function PartEncyclopediaModal({
           {activeTab === 'overview' && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
               <div className="space-y-4 lg:col-span-2">
-                {part.photoUrl && (
-                  <div className="flex items-center gap-1 rounded-lg bg-[#F2F4F7] p-1 dark:bg-[#0D192B]">
-                    <button
-                      type="button"
-                      onClick={() => setMediaMode('photo')}
-                      className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
-                        mediaMode === 'photo'
-                          ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
-                          : 'text-[#566170] dark:text-[#9BB0CA]'
-                      }`}
-                    >
-                      {isAr ? 'صورة واقعية للمكوّن' : 'Component Photo'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMediaMode('schematic')}
-                      className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
-                        mediaMode === 'schematic'
-                          ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
-                          : 'text-[#566170] dark:text-[#9BB0CA]'
-                      }`}
-                    >
-                      {isAr ? 'مخطط هندسي' : 'Schematic'}
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center gap-1 rounded-lg bg-[#F2F4F7] p-1 dark:bg-[#0D192B]">
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode('photo')}
+                    className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+                      mediaMode === 'photo'
+                        ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
+                        : 'text-[#566170] dark:text-[#9BB0CA]'
+                    }`}
+                  >
+                    {isAr ? 'صورة واقعية للأجزاء' : 'Realistic Parts Photo'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMediaMode('schematic')}
+                    className={`flex-1 rounded-md py-1.5 text-xs font-medium transition-colors ${
+                      mediaMode === 'schematic'
+                        ? 'bg-white text-[#141920] shadow-xs dark:bg-[#14253D] dark:text-[#E6EEF8]'
+                        : 'text-[#566170] dark:text-[#9BB0CA]'
+                    }`}
+                  >
+                    {isAr ? 'مخطط مبدأ العمل' : 'Principle Schematic'}
+                  </button>
+                </div>
 
-                {part.photoUrl && mediaMode === 'photo' ? (
-                  <div className="relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-[#D8DFE8] bg-[#F2F4F7] dark:border-[#284266] dark:bg-[#0B1626]">
-                    <img
-                      src={part.photoUrl}
-                      alt={isAr ? entry.nameAr : entry.nameEn}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
+                {mediaMode === 'photo' ? (
+                  <div className="group relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-[#D8DFE8] bg-[#F2F4F7] dark:border-[#284266] dark:bg-[#E8EDF3]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomedPhoto({ url: activePhotoUrl, caption: activePhotoCaption })
+                      }
+                      title={isAr ? 'تكبير الصورة' : 'Zoom image'}
+                      className="h-full w-full cursor-zoom-in"
+                    >
+                      <img
+                        src={activePhotoUrl}
+                        alt={activePhotoCaption}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setZoomedPhoto({ url: activePhotoUrl, caption: activePhotoCaption })
+                      }
+                      aria-label={isAr ? 'تكبير الصورة' : 'Expand image'}
+                      className="absolute bottom-2 end-2 flex h-8 w-8 items-center justify-center rounded-md border border-[#D8DFE8] bg-white/95 text-[#141920] shadow-xs transition-colors hover:border-[#1A52B8] hover:text-[#1A52B8]"
+                    >
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 ) : (
                   <PrincipleSchematic
@@ -440,23 +473,35 @@ export function PartEncyclopediaModal({
                 {model.galleryPhotos && model.galleryPhotos.length > 0 && (
                   <div className="space-y-1.5">
                     <p className="text-[11px] font-semibold text-[#566170] dark:text-[#9BB0CA]">
-                      {isAr ? 'صور مرجعية متعددة الزوايا للجهاز' : 'Multi-Angle Reference Gallery'}
+                      {isAr ? 'صور الأجزاء والمقاطع المرجعية (انقر للتبديل)' : 'Reference Exploded Plates (Click to view)'}
                     </p>
                     <div className="thin-scroll flex gap-2 overflow-x-auto pb-1">
-                      {model.galleryPhotos.slice(0, 6).map((gp, gi) => (
-                        <div
-                          key={gi}
-                          title={isAr ? gp.captionAr : gp.captionEn}
-                          className="h-14 w-22 shrink-0 overflow-hidden rounded-md border border-[#D8DFE8] bg-[#E8EDF3] dark:border-[#284266]"
-                        >
-                          <img
-                            src={gp.url}
-                            alt={isAr ? gp.captionAr : gp.captionEn}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      ))}
+                      {model.galleryPhotos.map((gp, gi) => {
+                        const isSelected = activePhotoUrl === gp.url && mediaMode === 'photo';
+                        return (
+                          <button
+                            key={gi}
+                            type="button"
+                            onClick={() => {
+                              setMediaMode('photo');
+                              setSelectedGalleryUrl(gp.url);
+                            }}
+                            title={isAr ? gp.captionAr : gp.captionEn}
+                            className={`h-14 w-20 shrink-0 overflow-hidden rounded-md border bg-[#E8EDF3] transition-colors ${
+                              isSelected
+                                ? 'border-[#1A52B8] ring-1 ring-[#1A52B8] dark:border-[#4C8BF5] dark:ring-[#4C8BF5]'
+                                : 'border-[#D8DFE8] hover:border-[#8BA0BD] dark:border-[#284266]'
+                            }`}
+                          >
+                            <img
+                              src={gp.url}
+                              alt={isAr ? gp.captionAr : gp.captionEn}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -577,7 +622,19 @@ export function PartEncyclopediaModal({
                 <div className="mt-2.5 divide-y divide-[#E6ECF2] dark:divide-[#223957]">
                   {entry.references.map((ref, i) => (
                     <div key={i} className="flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
-                      <span className="font-medium text-[#141920] dark:text-[#E6EEF8]">{ref.title}</span>
+                      {ref.url ? (
+                        <a
+                          href={ref.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 font-semibold text-[#1A52B8] hover:underline dark:text-[#6CB0FF]"
+                        >
+                          <FileText className="h-3.5 w-3.5 shrink-0" />
+                          <span>{ref.title}</span>
+                        </a>
+                      ) : (
+                        <span className="font-medium text-[#141920] dark:text-[#E6EEF8]">{ref.title}</span>
+                      )}
                       <span className="text-[#566170] dark:text-[#9BB0CA]">
                         {ref.source} · {ref.year}
                       </span>
@@ -949,6 +1006,36 @@ export function PartEncyclopediaModal({
           )}
         </div>
       </div>
+
+      {/* Fullscreen Image Zoom Lightbox */}
+      {zoomedPhoto && (
+        <div
+          className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-[#0B1626]/92 p-4 sm:p-8"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setZoomedPhoto(null);
+          }}
+        >
+          <div className="mb-3 flex w-full max-w-5xl items-center justify-between gap-4 text-white">
+            <p className="truncate text-sm font-medium">{zoomedPhoto.caption}</p>
+            <button
+              type="button"
+              onClick={() => setZoomedPhoto(null)}
+              aria-label={isAr ? 'إغلاق التكبير' : 'Close zoom'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="flex max-h-[82vh] w-full max-w-5xl items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#F2F4F7]">
+            <img
+              src={zoomedPhoto.url}
+              alt={zoomedPhoto.caption}
+              referrerPolicy="no-referrer"
+              className="max-h-[82vh] w-full object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -5,6 +5,8 @@ import {
   BookOpen,
   CheckCircle2,
   Compass,
+  ExternalLink,
+  FileText,
   GraduationCap,
   Play,
   Search,
@@ -69,6 +71,7 @@ export function LearningCenter({
   const [lessonQuizChecked, setLessonQuizChecked] = useState<Record<string, boolean>>({});
   const [mixedAnswers, setMixedAnswers] = useState<Record<string, number>>({});
   const [mixedSubmitted, setMixedSubmitted] = useState(false);
+  const [showManualPreview, setShowManualPreview] = useState(false);
 
   const isAr = lang === 'ar';
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
@@ -271,9 +274,94 @@ export function LearningCenter({
 
       {/* Progressive Lessons */}
       {tab === 'lessons' && (
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Sidebar list */}
-          <div className="space-y-3 lg:col-span-4">
+        <div className="mt-5 space-y-5">
+          {/* Attached Practical PDF Manual Reference Card */}
+          <section className="rounded-2xl border border-[#D8DFE8] bg-white p-5 dark:border-[#284266] dark:bg-[#14253D]">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D8DFE8] bg-[#F6F8FB] text-[#1A52B8] dark:border-[#284266] dark:bg-[#0D192B] dark:text-[#6CB0FF]">
+                  <FileText className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium text-[#566170] dark:text-[#9BB0CA]">
+                    {isAr
+                      ? 'المرجع العملي المرفق · 172 تمر · تخصص محركات ومركبات · 71 صفحة (PDF)'
+                      : 'Attached Practical Manual · 172 TMR · Automotive Engines · 71 Pages (PDF)'}
+                  </p>
+                  <h2 className="mt-0.5 text-base font-bold text-[#141920] dark:text-[#E6EEF8]">
+                    {isAr
+                      ? 'محركات السيارات (عملي) — الوحدة الثانية: أجزاء محرك السيارة'
+                      : 'Automotive Engines (Practical) — Unit 2: Engine Components'}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-[#465160] dark:text-[#B8CAE0]">
+                    {isAr
+                      ? 'تم دمج تصنيفات الأجزاء، تفاصيل الصمامات والشنابر والمحامل، وخطوات القياس العملي في الدروس (10–12) والقاموس الهندسي وموسوعة المحرك.'
+                      : 'Integrated component classifications, valves/rings/bearings details, and workshop measurement procedures across Lessons 10–12, Glossary, and Car Engine entries.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setShowManualPreview((v) => !v)}
+                  className="rounded-lg border border-[#D8DFE8] bg-[#F6F8FB] px-3.5 py-2 text-xs font-semibold text-[#141920] transition-colors hover:border-[#1A52B8] dark:border-[#284266] dark:bg-[#0D192B] dark:text-[#E6EEF8] whitespace-nowrap"
+                >
+                  {showManualPreview
+                    ? isAr ? 'إخفاء المعاينة' : 'Hide Preview'
+                    : isAr ? 'معاينة الدليل هنا' : 'Preview PDF Here'}
+                </button>
+                <a
+                  href="/assets/aistudio/___________________7579eff8.pdf"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1A52B8] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#143F8F] dark:bg-[#4C8BF5] dark:text-[#0D192B] whitespace-nowrap"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  <span>{isAr ? 'فتح / تحميل PDF' : 'Open / Download PDF'}</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[#E6ECF2] pt-3 text-xs dark:border-[#223957]">
+              <span className="text-[#566170] dark:text-[#9BB0CA]">
+                {isAr ? 'الانتقال السريع لدروس الدليل:' : 'Jump to manual lessons:'}
+              </span>
+              {(
+                [
+                  { id: 'lesson-10', ar: '10. التصنيف والصمامات', en: '10. Groups & Valves' },
+                  { id: 'lesson-11', ar: '11. الخلوص والاستواء والأسطوانة', en: '11. Lash, Flatness & Bore' },
+                  { id: 'lesson-12', ar: '12. المكبس والشنابر والمرفق والكامات', en: '12. Pistons, Rings & Shafts' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setLevel('all');
+                    setActiveLessonId(item.id);
+                  }}
+                  className="font-semibold text-[#1A52B8] hover:underline dark:text-[#6CB0FF]"
+                >
+                  {isAr ? item.ar : item.en}
+                </button>
+              ))}
+            </div>
+
+            {showManualPreview && (
+              <div className="mt-4 overflow-hidden rounded-xl border border-[#D8DFE8] bg-[#F2F4F7] dark:border-[#284266] dark:bg-[#0D192B]">
+                <iframe
+                  src="/assets/aistudio/___________________7579eff8.pdf"
+                  title={isAr ? 'محركات السيارات (عملي) — أجزاء محرك السيارة' : 'Automotive Engines Practical Manual'}
+                  className="h-[560px] w-full"
+                />
+              </div>
+            )}
+          </section>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Sidebar list */}
+            <div className="space-y-3 lg:col-span-4">
             <div className="flex flex-wrap gap-1">
               {(
                 [
@@ -525,6 +613,7 @@ export function LearningCenter({
               </div>
             )}
           </article>
+          </div>
         </div>
       )}
 

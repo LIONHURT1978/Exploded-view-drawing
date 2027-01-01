@@ -121,13 +121,13 @@ export function PartsDrawer({
             <button
               type="button"
               onClick={() => onOpenEncyclopedia(selected.id)}
-              className="mb-3 block aspect-[16/9] w-full overflow-hidden rounded-lg border border-[#D8DFE8] bg-[#E8EDF3] dark:border-[#284266]"
+              className="mb-3 block aspect-[4/3] w-full overflow-hidden rounded-lg border border-[#D8DFE8] bg-[#F2F4F7] dark:border-[#284266] dark:bg-[#E8EDF3]"
             >
               <img
                 src={selected.photoUrl}
                 alt={isAr ? selected.nameAr : selected.nameEn}
                 referrerPolicy="no-referrer"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             </button>
           )}

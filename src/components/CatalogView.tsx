@@ -1,9 +1,9 @@
-import { ArrowLeft, ArrowRight, Bookmark, Search, Shuffle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bookmark, Box, Search, Shuffle } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES } from '@/src/data/catalog';
+import { getRealisticPreviewUrl } from '@/src/data/previewAssets';
 import type { Language } from '@/src/types/encyclopedia';
 import type { CategoryId, ModelId, ModelSpec } from '@/src/types/exploded';
-import { BlueprintSvgIcon } from './BlueprintSvgIcon';
 
 interface CatalogViewProps {
   models: ModelSpec[];
@@ -31,6 +31,7 @@ export function CatalogView({
   const [category, setCategory] = useState<CategoryId>(initialCategory);
   const [query, setQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const isAr = lang === 'ar';
   const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
 
@@ -174,6 +175,8 @@ export function CatalogView({
             {visibleItems.map((item) => {
               const isFav = favorites.includes(item.id);
               const isCurrent = item.id === activeModelId;
+              const preview = getRealisticPreviewUrl(item);
+              const hasFailed = Boolean(failedImages[item.id]);
               return (
                 <article
                   key={item.id}
@@ -189,22 +192,23 @@ export function CatalogView({
                     onClick={() => onSelectModel(item.id)}
                     className="relative aspect-[4/3] w-full overflow-hidden bg-[#F2F4F7] dark:bg-[#E8EDF3]"
                   >
-                    {item.posterUrl ? (
+                    {!hasFailed ? (
                       <img
-                        src={item.posterUrl}
-                        alt={`رسم تفكيكي: ${item.nameAr}`}
+                        src={preview.url}
+                        alt={isAr ? `عرض تفكيكي: ${item.nameAr}` : `Exploded view: ${item.nameEn}`}
                         referrerPolicy="no-referrer"
                         loading="lazy"
+                        onError={() =>
+                          setFailedImages((prev) => ({ ...prev, [item.id]: true }))
+                        }
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center p-4 transition-transform duration-300 group-hover:scale-[1.03]">
-                        <BlueprintSvgIcon
-                          id={item.id}
-                          archetype={item.parametric?.archetype}
-                          primaryColor={item.parametric?.primaryColor}
-                          accentColor={item.parametric?.accentColor}
-                        />
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#ECEFF4] to-[#DCE3EC] px-4 text-center text-[#566170]">
+                        <Box className="h-8 w-8 opacity-60" />
+                        <span className="line-clamp-1 text-xs font-medium">
+                          {isAr ? item.nameAr : item.nameEn}
+                        </span>
                       </div>
                     )}
                   </button>
@@ -243,6 +247,10 @@ export function CatalogView({
                     <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#465160] dark:text-[#B8CAE0]">
                       {item.summaryAr}
                     </p>
+
+                    <div className="mt-2.5 flex items-center gap-2 text-[11px] text-[#566170] dark:text-[#9BB0CA]">
+                      <span>{preview.isExactPoster ? (isAr ? 'رسم تفكيكي مطابق' : 'Exact render') : (isAr ? 'صورة مرجعية للفئة' : 'Category reference')}</span>
+                    </div>
 
                     <div className="mt-auto flex items-center justify-between border-t border-[#E6ECF2] pt-3.5 dark:border-[#223957]">
                       <span

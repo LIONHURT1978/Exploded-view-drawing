@@ -68,6 +68,7 @@ export interface ScientificRef {
   title: string;
   source: string;
   year: string;
+  url?: string;
 }
 
 export interface PartEncyclopediaEntry {
